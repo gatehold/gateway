@@ -1,0 +1,7 @@
+{
+  "status": 403,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"result\":false,\"errors\":{\"codes\":[184],\"details\":[{\"code\":184,\"message\":\"{\\\"subject\\\":{\\\"type\\\":\\\"agent\\\",\\\"id\\\":\\\"6a0e000000000000000000ac\\\",\\\"properties\\\":{\\\"username\\\":\\\"console_owner\\\",\\\"tenant\\\":{\\\"id\\\":\\\"6a0e00000000000000000002\\\",\\\"code\\\":\\\"DBTN\\\",\\\"main\\\":null}}},\\\"action\\\":{\\\"name\\\":\\\"GET /private/hello\\\",\\\"properties\\\":{\\\"method\\\":\\\"GET\\\"}},\\\"resource\\\":{\\\"type\\\":\\\"api\\\",\\\"id\\\":\\\"conform/1/private/hello\\\",\\\"properties\\\":{\\\"service\\\":\\\"conform\\\",\\\"version\\\":\\\"1\\\",\\\"path\\\":\\\"/private/hello\\\",\\\"params\\\":{},\\\"query\\\":{}}},\\\"context\\\":{\\\"requestId\\\":\\\"REQ\\\",\\\"env\\\":\\\"dashboard\\\",\\\"product\\\":\\\"DSBRD\\\",\\\"package\\\":\\\"DSBRD_DEFAULT\\\",\\\"argsDigest\\\":\\\"sha256:d89b33020773656a780740a48296e3622fddb4b9c254b47edc3df09d97c4aefb\\\",\\\"mcpTool\\\":null,\\\"approvalId\\\":null}}\"}]}}"
+}

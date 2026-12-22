@@ -73,6 +73,8 @@ var vars = map[string]string{
 	"TOKEN_U_BADGOODROLE": "d0a000000000000000000000000000000000000f",
 	// a urac token issued with PIN login (removed), with pinLocked
 	"TOKEN_U_PINLOCKED": "d0a0000000000000000000000000000000000010",
+	// the console owner's token restricted to the console key: an agent
+	"TOKEN_U_AGENT": "d0a0000000000000000000000000000000000011",
 	// dashboard tokens in the dev token database: roaming
 	"TOKEN_R_ROAMING": "d0a0000000000000000000000000000000000008",
 	"TOKEN_R_GONE":    "d0a0000000000000000000000000000000000009",

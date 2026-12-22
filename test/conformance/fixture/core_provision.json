@@ -424,6 +424,9 @@
           "secretHeader": "x-check-secret",
           "timeoutMs": 1000,
           "maxBodyBytes": 256,
+          "subjects": [
+            "robot"
+          ],
           "services": {
             "conform": {
               "apis": [
@@ -462,6 +465,26 @@
         },
         "gotoService": {
           "monitor": "on"
+        },
+        "policyCheck": {
+          "enabled": true,
+          "url": "http://127.0.0.1:24100/policy-check",
+          "secretHeader": "x-check-secret",
+          "timeoutMs": 1000,
+          "subjects": [
+            "user",
+            "tenant"
+          ],
+          "services": {
+            "conform": {
+              "apis": [
+                "GET /private/hello"
+              ],
+              "subjects": [
+                "agent"
+              ]
+            }
+          }
         }
       }
     },
@@ -1502,6 +1525,38 @@
         },
         "pinLocked": true,
         "pinLogin": false
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6a0e000000000000000000fb"
+      },
+      "type": "accessToken",
+      "token": "d0a0000000000000000000000000000000000011",
+      "expires": {
+        "$date": "2099-01-01T00:00:00Z"
+      },
+      "clientId": "6a0e00000000000000000002",
+      "env": "dashboard",
+      "user": {
+        "_id": {
+          "$oid": "6a0e000000000000000000ac"
+        },
+        "id": "6a0e000000000000000000ac",
+        "loginMode": "urac",
+        "deviceId": null,
+        "agent": null,
+        "username": "console_owner",
+        "email": "owner@conformance.invalid",
+        "groups": [],
+        "tenant": {
+          "id": "6a0e00000000000000000002",
+          "code": "DBTN"
+        },
+        "restrictedTo": {
+          "tenant": "6a0e00000000000000000002",
+          "key": "5bbf311a30f4acaec52b7472be854cc92a688050ab8b4c65b32000cbc9699d1d3a106575479749cdb84c50721a91114c6b37466822a73afe81da0776a62d7660f95628343b1423d438eef3b40607777da2c6028b062e623f33ce704ed2d6c2fabfc8ce466e1a8887e8f9c16a566ca64c"
+        }
       }
     },
     {

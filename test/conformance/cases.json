@@ -635,6 +635,40 @@
     }
   },
   {
+    "name": "policy_subjects_user_skipped",
+    "about": "policy check subjects: the dashboard lists user and tenant, its conform entry replaces that with agent only; a user's call goes on, the check is not asked (it would refuse a call with no case)",
+    "env": "dashboard",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_CONSOLE",
+      "Authorization": "Bearer $TOKEN_U_OWNER"
+    }
+  },
+  {
+    "name": "policy_subjects_agent_asked",
+    "about": "policy check subjects: the same API called by an agent (a token restricted to the key) is asked; the check refuses it with the question it got, subject type agent",
+    "env": "dashboard",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_CONSOLE",
+      "Authorization": "Bearer $TOKEN_U_AGENT"
+    }
+  },
+  {
+    "name": "policy_subjects_unknown_only",
+    "about": "policy check subjects: dev lists only an unknown type, which counts as every subject: a user's call is asked and refused with the question",
+    "method": "POST",
+    "path": "/conform/v1/policy/deny",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "access_token": "$TOKEN_VALID",
+      "Content-Type": "application/json"
+    },
+    "body": "{\"n\":1}"
+  },
+  {
     "name": "keyless_redirect",
     "about": "a service version that needs no key: a call without a key is passed on (Node.js 4.3.29)",
     "method": "GET",
