@@ -21,8 +21,11 @@ import (
 // MaxLength is the User-Agent length parsed, in UTF-16 code units, as Node.js caps it.
 const MaxLength = 512
 
-// Timeout bounds one parse; a parse that runs longer is an error.
-const Timeout = 50 * time.Millisecond
+// Timeout bounds one parse, wall clock; a parse that runs longer is an error. A normal parse takes
+// about 0.3 to 3 ms of CPU, but parses that share one CPU (a pod with a CPU limit, a busy node)
+// wait for each other, and four at once on one CPU reach about 100 ms: the bound leaves a wide
+// margin for those and still stops a pathological input, after the MaxLength cap.
+const Timeout = 250 * time.Millisecond
 
 //go:embed ua-parser.js
 var source string
@@ -120,6 +123,13 @@ func New(vms, cacheSize int) *Parser {
 		order:    list.New(),
 		capacity: cacheSize,
 	}
+}
+
+// NewWithTimeout is New with another bound for one parse, for tests whose timing is not the point.
+func NewWithTimeout(vms, cacheSize int, timeout time.Duration) *Parser {
+	p := New(vms, cacheSize)
+	p.timeout = timeout
+	return p
 }
 
 // Parse parses a User-Agent, capped to MaxLength first.
