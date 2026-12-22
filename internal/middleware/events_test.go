@@ -310,3 +310,89 @@ func TestTruncateIP(t *testing.T) {
 		}
 	}
 }
+
+func TestCallEvents_Subjects(t *testing.T) {
+	agent := map[string]interface{}{"id": "a1", "username": "agent1", "restrictedTo": map[string]interface{}{"key": "k"}}
+	user := map[string]interface{}{"id": "u1", "username": "bob"}
+	none := "configuration error: call events subjects has no known subject type (agent, user, tenant); recording no events."
+	unknown := func(x string) string {
+		return "configuration error: unknown call events subject [" + x + "]; it can only be [agent || user || tenant]. Ignored."
+	}
+	// the subject types of the events written for an agent, a user and a tenant call, and the logs
+	three := func(config map[string]interface{}) ([]string, []string) {
+		config["enabled"], config["sink"] = true, "log"
+		e := newEventsEnv(config)
+		core, logs := observer.New(zap.ErrorLevel)
+		e.ce.logger = zap.New(core)
+		ok := func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }
+		for _, u := range []map[string]interface{}{agent, user, nil} {
+			u := u
+			e.serve(httptest.NewRequest("GET", "/orders/x", nil), func(c *SOAJSContext) {
+				if u != nil {
+					c.Controller.ServiceParams.OAuthToken = &types.AccessToken{User: u}
+				}
+			}, ok)
+		}
+		var kinds []string
+		for _, ev := range e.flush() {
+			switch {
+			case ev.User == nil:
+				kinds = append(kinds, "tenant")
+			case ev.User.Agent:
+				kinds = append(kinds, "agent")
+			default:
+				kinds = append(kinds, "user")
+			}
+		}
+		var msgs []string
+		for _, l := range logs.All() {
+			msgs = append(msgs, l.Message)
+		}
+		return kinds, msgs
+	}
+	join := func(l []string) string { return strings.Join(l, "|") }
+	cases := []struct {
+		name   string
+		config map[string]interface{}
+		kinds  []string
+		logs   []string
+	}{
+		{"missing", map[string]interface{}{}, []string{"agent", "user", "tenant"}, nil},
+		{"null", map[string]interface{}{"subjects": nil}, []string{"agent", "user", "tenant"}, nil},
+		{"empty", map[string]interface{}{"subjects": []interface{}{}}, []string{"agent", "user", "tenant"}, nil},
+		{"agent only", map[string]interface{}{"subjects": []interface{}{"agent"}}, []string{"agent"}, nil},
+		{"service off", map[string]interface{}{"subjects": []interface{}{"agent", "tenant"},
+			"services": map[string]interface{}{"orders": map[string]interface{}{"enabled": false}}}, nil, nil},
+		{"service on", map[string]interface{}{"subjects": []interface{}{"user", "tenant"},
+			"services": map[string]interface{}{"orders": map[string]interface{}{"enabled": true}}}, []string{"user", "tenant"}, nil},
+		{"a typo with a known type", map[string]interface{}{"subjects": []interface{}{"agent", "agnet"}}, []string{"agent"}, []string{unknown("agnet")}},
+		{"no known type", map[string]interface{}{"subjects": []interface{}{"agents", 5.0}}, nil, []string{unknown("agents"), unknown("5"), none}},
+		{"a string", map[string]interface{}{"subjects": "agent"}, nil, []string{none}},
+		{"an object", map[string]interface{}{"subjects": map[string]interface{}{"agent": true}}, nil, []string{none}},
+	}
+	for _, c := range cases {
+		kinds, logs := three(c.config)
+		if join(kinds) != join(c.kinds) {
+			t.Errorf("%s: events %v, want %v", c.name, kinds, c.kinds)
+		}
+		if join(logs) != join(c.logs) {
+			t.Errorf("%s: logs %q, want %q", c.name, logs, c.logs)
+		}
+	}
+}
+
+func TestSubjectTypeOf(t *testing.T) {
+	ctx := func(u map[string]interface{}) *SOAJSContext {
+		params := &types.ServiceParams{}
+		if u != nil {
+			params.OAuthToken = &types.AccessToken{User: u}
+		}
+		return &SOAJSContext{Controller: &ControllerContext{ServiceParams: params}}
+	}
+	if subjectTypeOf(ctx(map[string]interface{}{"id": "a", "restrictedTo": map[string]interface{}{"key": "k"}})) != "agent" ||
+		subjectTypeOf(ctx(map[string]interface{}{"id": "u"})) != "user" || subjectTypeOf(ctx(nil)) != "tenant" ||
+		subjectTypeOf(ctx(map[string]interface{}{"restrictedTo": map[string]interface{}{"key": "k"}})) != "tenant" ||
+		subjectTypeOf(&SOAJSContext{}) != "tenant" {
+		t.Error("subject types")
+	}
+}
