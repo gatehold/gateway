@@ -8,7 +8,8 @@ package middleware
 // is {"decision": true|false, "context": {...}}:
 //   - decision true: the call goes on (idempotency, traffic, cache, the service);
 //   - decision false with context.pending {approvalId, retryAfter}: 428, code 183, Retry-After;
-//     the client repeats the call with the header approval-id, sent as context.approvalId;
+//     the client repeats the call with the header approval-id, sent as context.approvalId. An
+//     approvalId that is not 1 to 256 printable ASCII characters is an error of the check;
 //   - decision false otherwise: 403, code 184, with context.reason_user as the message;
 //   - a timeout, a network error, a status other than 200 or an answer that is none of these: per
 //     onError, deny (503, code 185, the default) or allow.
@@ -488,16 +489,24 @@ func policySubject(soajsCtx *SOAJSContext) *omap {
 	return newOmap().set("type", "tenant").set("id", id).set("properties", newOmap().set("code", code).set("main", main))
 }
 
-// policyApprovalID is the approval id a client repeats a call with: printable, at most 256.
-func policyApprovalID(r *http.Request) string {
-	v := strings.Join(r.Header.Values("approval-id"), ", ")
+// policyValidApprovalID: an approval id is 1 to 256 characters, all printable ASCII (0x21-0x7E).
+func policyValidApprovalID(v string) bool {
 	if v == "" || len(v) > policyMaxApprovalID {
-		return ""
+		return false
 	}
 	for i := 0; i < len(v); i++ {
 		if v[i] < 0x21 || v[i] > 0x7e {
-			return ""
+			return false
 		}
+	}
+	return true
+}
+
+// policyApprovalID is the approval id a client repeats a call with, see policyValidApprovalID.
+func policyApprovalID(r *http.Request) string {
+	v := strings.Join(r.Header.Values("approval-id"), ", ")
+	if !policyValidApprovalID(v) {
+		return ""
 	}
 	return v
 }
@@ -586,6 +595,10 @@ func policyAsk(config map[string]interface{}, secret string, question *omap) pol
 		id, _ := p.m["approvalId"].(string)
 		if id == "" {
 			return policyAnswer{err: "a pending answer without approvalId"}
+		}
+		// the id goes back to the client in a header and the body; never logged
+		if !policyValidApprovalID(id) {
+			return policyAnswer{err: "a pending answer whose approvalId is not 1 to 256 printable characters"}
 		}
 		out := policyAnswer{decision: "pending", approvalID: id}
 		if n, ok := policyNumber(p.m["retryAfter"]); ok && n >= 0 {

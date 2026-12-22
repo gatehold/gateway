@@ -124,6 +124,14 @@ func TestCustomRegistryGatewayFeatures(t *testing.T) {
 			t.Errorf("subjects %s kept: %v %s", subjects, ok, asJSON(out))
 		}
 	}
+	// events ip of any value keeps the call events: an unknown one is read as full by the gateway
+	for _, ip := range []string{`"full"`, `"truncate"`, `"none"`, `"hash"`, `5`} {
+		_, ok, out := readDoc(t, "custom_registry", CustomRegistry, fmtDoc(gatewayBase,
+			`"events":{"enabled":true,"sink":"log","ip":`+ip+`}`))
+		if !ok || dig(out, "value", "events") == nil || asJSON(dig(out, "value", "events", "ip")) != ip {
+			t.Errorf("events ip %s kept: %v %s", ip, ok, asJSON(out))
+		}
+	}
 	// one bad sharedEnvs key leaves out that key only
 	findings, ok, out = readDoc(t, "custom_registry", CustomRegistry, `{"_id":{"$oid":"6a0e000000000000000000d3"},"name":"x","created":"DEV",
 		"shared":true,"sharedEnvs":{"prod":true,"STG":true,"QA":"yes"},"value":{}}`)

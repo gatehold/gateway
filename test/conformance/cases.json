@@ -564,6 +564,30 @@
     "body": "{}"
   },
   {
+    "name": "policy_pending_long_approval_id",
+    "about": "policy check: a pending answer whose approvalId has 257 characters is a check error, 503 185",
+    "method": "POST",
+    "path": "/conform/v1/policy/pendinglong",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "access_token": "$TOKEN_VALID",
+      "Content-Type": "application/json"
+    },
+    "body": "{}"
+  },
+  {
+    "name": "policy_pending_approval_id_space",
+    "about": "policy check: a pending answer whose approvalId has a space is a check error, 503 185",
+    "method": "POST",
+    "path": "/conform/v1/policy/pendingspace",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "access_token": "$TOKEN_VALID",
+      "Content-Type": "application/json"
+    },
+    "body": "{}"
+  },
+  {
     "name": "policy_check_error",
     "about": "policy check: the check answers 500, onError deny: 503 185",
     "method": "POST",
@@ -667,6 +691,39 @@
       "Content-Type": "application/json"
     },
     "body": "{\"n\":1}"
+  },
+  {
+    "name": "events_ip_truncate_ipv4",
+    "about": "call events ip truncate (dashboard): an IPv4 client keeps its first 24 bits in the event",
+    "env": "dashboard",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_CONSOLE",
+      "X-Real-IP": "203.0.113.77"
+    }
+  },
+  {
+    "name": "events_ip_truncate_ipv6",
+    "about": "call events ip truncate (dashboard): an IPv6 client keeps its first 48 bits, compressed",
+    "env": "dashboard",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_CONSOLE",
+      "X-Real-IP": "2001:db8:1:2::5"
+    }
+  },
+  {
+    "name": "events_ip_none",
+    "about": "call events ip none (dev, other only): the event has no ip (its own query, so the response cache of /other/hello is not shared)",
+    "method": "GET",
+    "path": "/other/v1/hello?events=ip",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "access_token": "$TOKEN_VALID",
+      "X-Real-IP": "203.0.113.77"
+    }
   },
   {
     "name": "keyless_redirect",
