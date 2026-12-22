@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -62,7 +63,8 @@ func TestLongUserAgentIsFast(t *testing.T) {
 	if _, err := p.Parse(ua); err != nil {
 		t.Fatal(err)
 	}
-	if d := time.Since(start); d > Timeout*raceFactor {
+	// the bound this test always had: well under Timeout, which leaves room for a busy CPU
+	if d := time.Since(start); d > 50*time.Millisecond*raceFactor {
 		t.Errorf("a 16 KB User-Agent took %s", d)
 	}
 }
@@ -78,12 +80,23 @@ func TestCapUTF16(t *testing.T) {
 	}
 }
 
+// timesOut parses new long User-Agents until one is interrupted. A tiny bound races with the
+// parse: on one CPU the timer runs only once the parse yields, so one short parse may finish first.
+func timesOut(interrupted func(ua string) bool) bool {
+	for i := 0; i < 50; i++ {
+		if interrupted("Mozilla/5.0 (Windows NT 10.0; Win64; x64; " + strings.Repeat("rv", 200) + ") Chrome/120." + strconv.Itoa(i) + " Safari/537.36") {
+			return true
+		}
+	}
+	return false
+}
+
 // A parse that runs past the timeout is an error, and the VM is usable afterwards.
 func TestTimeout(t *testing.T) {
 	p := New(1, 4)
 	p.timeout = time.Nanosecond
-	if _, err := p.Parse("Mozilla/5.0 (Windows NT 10.0) Chrome/120.0.0.0 Safari/537.36"); err != ErrTimeout {
-		t.Fatalf("got %v, want ErrTimeout", err)
+	if !timesOut(func(ua string) bool { _, err := p.Parse(ua); return err == ErrTimeout }) {
+		t.Fatal("no parse was interrupted")
 	}
 	p.timeout = Timeout * raceFactor
 	if ua, err := p.Parse("curl/8.4.0"); err != nil || ua.Family != "curl" {
