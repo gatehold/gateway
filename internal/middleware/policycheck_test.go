@@ -443,6 +443,9 @@ func TestPolicyCheck_Errors(t *testing.T) {
 		{"not an object", 200, `[true]`, 0, ""},
 		{"pending without approvalId", 200, `{"decision":false,"context":{"pending":{"retryAfter":3}}}`, 0, ""},
 		{"pending as a list", 200, `{"decision":false,"context":{"pending":[]}}`, 0, ""},
+		{"pending approvalId of 257", 200, `{"decision":false,"context":{"pending":{"approvalId":"` + strings.Repeat("a", 257) + `"}}}`, 0, ""},
+		{"pending approvalId with a space", 200, `{"decision":false,"context":{"pending":{"approvalId":"ap 1"}}}`, 0, ""},
+		{"pending approvalId not ASCII", 200, `{"decision":false,"context":{"pending":{"approvalId":"ap-é"}}}`, 0, ""},
 		{"refused connection", 200, ``, 0, "http://127.0.0.1:1/check"},
 	}
 	for _, c := range cases {
@@ -463,7 +466,19 @@ func TestPolicyCheck_Errors(t *testing.T) {
 			if strings.Contains(e.Message, policySecretValue) {
 				t.Errorf("%s: the secret is logged", c.name)
 			}
+			if strings.HasPrefix(c.name, "pending approvalId") && (strings.Contains(e.Message, "aaaa") || strings.Contains(e.Message, "ap 1") || strings.Contains(e.Message, "ap-é")) {
+				t.Errorf("%s: the approval id is logged", c.name)
+			}
 		}
+		if strings.HasPrefix(c.name, "pending approvalId") && (pe.marks.ApprovalID != "" || pe.logs.FilterMessageSnippet("not 1 to 256 printable characters").Len() != 1) {
+			t.Errorf("%s: marks %+v", c.name, pe.marks)
+		}
+	}
+	// an approval id of 256 printable characters is one
+	pe256 := newPolicyEnv(t)
+	pe256.check.answerWith(200, `{"decision":false,"context":{"pending":{"approvalId":"`+strings.Repeat("b", 256)+`"}}}`, 0)
+	if rec := pe256.serve(policyRequest("POST", "/svc/orders", `{}`, nil)); rec.Code != 428 || !strings.Contains(rec.Body.String(), strings.Repeat("b", 256)) {
+		t.Errorf("256: %d %s", rec.Code, rec.Body.String())
 	}
 	// onError allow, per service; global; a service deny over a global allow
 	pe := newPolicyEnv(t)

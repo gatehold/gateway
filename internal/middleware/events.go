@@ -32,6 +32,9 @@ type eventsConfig struct {
 	queueSize          int
 	services           map[string]interface{}
 	hasServices        bool
+	ip                 string      // full, truncate or none
+	ipKnown            bool        // false: an unknown events.ip, read as full
+	ipValue            interface{} // the events.ip as set
 }
 
 func eventsConfigOf(regData *types.RegistryData) *eventsConfig {
@@ -50,6 +53,9 @@ func eventsConfigOf(regData *types.RegistryData) *eventsConfig {
 	c.mongoDB, _ = mongo["db"].(string)
 	c.mongoColl, _ = mongo["collection"].(string)
 	c.services, c.hasServices = ev["services"].(map[string]interface{})
+	var hasIP bool
+	c.ipValue, hasIP = ev["ip"]
+	c.ip, c.ipKnown = eventsIPMode(c.ipValue, hasIP)
 	return c
 }
 
@@ -66,7 +72,7 @@ func (c *eventsConfig) serviceOn(service string) bool {
 type DatabaseFor func(name string) (*drv.Database, error)
 
 // CallEvents emits a call event for each request from the key step on, as configured by the
-// custom registry gateway events {enabled, sink, mongo {db, collection}, queueSize, services}:
+// custom registry gateway events {enabled, sink, mongo {db, collection}, queueSize, services, ip}:
 // the request's identity and routing, its status and SOAJS code, how long it took; never bodies,
 // query values, headers, tokens or keys. Events are queued and written by a background worker,
 // to a time-series collection (sink mongo) or the log (sink log). Off, it changes nothing.
@@ -171,7 +177,13 @@ func (ce *CallEvents) Middleware() Middleware {
 			start := time.Now()
 			ew := &eventWriter{ResponseWriter: w}
 			next.ServeHTTP(ew, r)
-			ev := ce.event(r, soajsCtx, ew, start)
+			if !c.ipKnown {
+				value := jsToString(c.ipValue)
+				ce.mu.Lock()
+				ce.logOnce("ip-"+value, "configuration error: unknown call events ip ["+value+"]; it can only be [full || truncate || none]. Using full.")
+				ce.mu.Unlock()
+			}
+			ev := ce.event(r, soajsCtx, ew, start, c.ip)
 			if ev == nil || !c.serviceOn(ev.Service) {
 				return
 			}
@@ -181,7 +193,7 @@ func (ce *CallEvents) Middleware() Middleware {
 }
 
 // event builds the call event of a request that was answered.
-func (ce *CallEvents) event(r *http.Request, soajsCtx *SOAJSContext, ew *eventWriter, start time.Time) *events.Event {
+func (ce *CallEvents) event(r *http.Request, soajsCtx *SOAJSContext, ew *eventWriter, start time.Time, ipMode string) *events.Event {
 	params := soajsCtx.Controller.ServiceParams
 	info := params.URLInfo
 	status, code := ew.result()
@@ -200,7 +212,7 @@ func (ce *CallEvents) event(r *http.Request, soajsCtx *SOAJSContext, ew *eventWr
 		Cache:       soajsCtx.Marks.Cache,
 		Policy:      soajsCtx.Marks.Policy,
 		ApprovalID:  soajsCtx.Marks.ApprovalID,
-		IP:          getClientIP(r),
+		IP:          eventIP(getClientIP(r), ipMode),
 	}
 	switch {
 	case params.GatewayAPI:
