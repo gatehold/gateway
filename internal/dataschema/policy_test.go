@@ -114,6 +114,16 @@ func TestCustomRegistryGatewayFeatures(t *testing.T) {
 			t.Errorf("%s: ip2ban kept: %v %s", traffic, ok, asJSON(out))
 		}
 	}
+	// policyCheck subjects of any shape are kept: the gateway ignores unknown types and a list that
+	// is not one, as Node.js does; a stricter schema would leave the whole policy check out
+	for _, subjects := range []string{`["agent"]`, `["robot",5,"user"]`, `"agent"`, `{}`} {
+		_, ok, out := readDoc(t, "custom_registry", CustomRegistry, fmtDoc(gatewayBase,
+			`"policyCheck":{"enabled":true,"url":"http://x","subjects":`+subjects+`,"services":{"orders":{"subjects":`+subjects+`}}}`))
+		if !ok || asJSON(dig(out, "value", "policyCheck", "subjects")) != asJSON(parse(t, subjects)) ||
+			asJSON(dig(out, "value", "policyCheck", "services", "orders", "subjects")) != asJSON(parse(t, subjects)) {
+			t.Errorf("subjects %s kept: %v %s", subjects, ok, asJSON(out))
+		}
+	}
 	// one bad sharedEnvs key leaves out that key only
 	findings, ok, out = readDoc(t, "custom_registry", CustomRegistry, `{"_id":{"$oid":"6a0e000000000000000000d3"},"name":"x","created":"DEV",
 		"shared":true,"sharedEnvs":{"prod":true,"STG":true,"QA":"yes"},"value":{}}`)
@@ -266,4 +276,13 @@ func TestDecodeFailureReported(t *testing.T) {
 	if id := DocumentID(raw); id != `"6a0e00000000000000000003"` {
 		t.Errorf("string _id: %s", id)
 	}
+}
+
+func parse(t *testing.T, text string) interface{} {
+	t.Helper()
+	var v interface{}
+	if err := json.Unmarshal([]byte(text), &v); err != nil {
+		t.Fatal(err)
+	}
+	return v
 }
