@@ -30,6 +30,10 @@
           "urac": {
             "cluster": "conformance_cluster",
             "tenantSpecific": true
+          },
+          "gateway": {
+            "cluster": "conformance_cluster",
+            "tenantSpecific": false
           }
         }
       },
@@ -411,11 +415,17 @@
           }
         },
         "events": {
-          "enabled": false,
+          "enabled": true,
           "sink": "mongo",
           "mongo": {
             "db": "gateway",
             "collection": "call_events"
+          },
+          "ip": "none",
+          "services": {
+            "other": {
+              "enabled": true
+            }
           }
         },
         "policyCheck": {
@@ -461,7 +471,8 @@
             "db": "gateway",
             "collection": "call_events"
           },
-          "queueSize": 1000
+          "queueSize": 1000,
+          "ip": "truncate"
         },
         "gotoService": {
           "monitor": "on"

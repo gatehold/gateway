@@ -231,6 +231,9 @@
                     "type": "integer",
                     "minimum": 1
                   },
+                  "ip": {
+                    "description": "full (the default), truncate or none. Any other value is read as full and reported once at error, as Node.js does; an enum here would leave the call events out."
+                  },
                   "services": {
                     "type": "object",
                     "additionalProperties": {

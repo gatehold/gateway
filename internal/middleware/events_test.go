@@ -16,6 +16,7 @@ import (
 	"github.com/soajs/soajs.controller.go/pkg/types"
 	drv "go.mongodb.org/mongo-driver/mongo"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 // captureSink keeps the events it is given.
@@ -239,5 +240,73 @@ func TestCallEvents_Concurrent(t *testing.T) {
 	time.Sleep(10 * time.Millisecond)
 	if got := e.flush(); len(got) != 50 {
 		t.Errorf("%d events", len(got))
+	}
+}
+
+func TestCallEvents_IP(t *testing.T) {
+	ok := func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }
+	ipOf := func(mode interface{}, forwarded string) (string, *observer.ObservedLogs) {
+		config := map[string]interface{}{"enabled": true, "sink": "log"}
+		if mode != nil {
+			config["ip"] = mode
+		}
+		e := newEventsEnv(config)
+		core, logs := observer.New(zap.ErrorLevel)
+		e.ce.logger = zap.New(core)
+		for i := 0; i < 2; i++ {
+			req := httptest.NewRequest("GET", "/orders/x", nil)
+			req.Header.Set("X-Forwarded-For", forwarded)
+			e.serve(req, nil, ok)
+		}
+		got := e.flush()
+		if len(got) != 2 {
+			t.Fatalf("%v: %d events", mode, len(got))
+		}
+		return got[0].IP, logs
+	}
+	cases := []struct {
+		mode      interface{}
+		ip, want  string
+		logsError int
+	}{
+		{nil, "203.0.113.77", "203.0.113.77", 0},
+		{"full", "2001:db8:1:2::5", "2001:db8:1:2::5", 0},
+		{"truncate", "203.0.113.77", "203.0.113.0", 0},
+		{"truncate", "2001:db8:1:2::5", "2001:db8:1::", 0},
+		{"truncate", "::ffff:198.51.100.9", "198.51.100.0", 0},
+		{"truncate", "not-an-ip", "", 0},
+		{"none", "203.0.113.77", "", 0},
+		{"hash", "203.0.113.77", "203.0.113.77", 1},
+		{5.0, "203.0.113.77", "203.0.113.77", 1},
+	}
+	for _, c := range cases {
+		got, logs := ipOf(c.mode, c.ip)
+		if got != c.want {
+			t.Errorf("%v %s: %q, want %q", c.mode, c.ip, got, c.want)
+		}
+		if n := logs.FilterMessageSnippet("unknown call events ip").Len(); n != c.logsError {
+			t.Errorf("%v: logged %d", c.mode, n)
+		}
+	}
+}
+
+func TestTruncateIP(t *testing.T) {
+	for ip, want := range map[string]string{
+		"2001:DB8:1:2:3:4:5:6": "2001:db8:1::",
+		"2001:0db8:0001::":     "2001:db8:1::",
+		"2001::1":              "2001::",
+		"::":                   "::",
+		"::1":                  "::",
+		"fe80::1%eth0":         "fe80::",
+		"0:0:1::":              "0:0:1::",
+		"::ffff:7f00:1":        "127.0.0.0",
+		"64:ff9b::192.0.2.33":  "64:ff9b::",
+		"1.2.3":                "",
+		"2001:db8::1::2":       "",
+		"":                     "",
+	} {
+		if got := truncateIP(ip); got != want {
+			t.Errorf("%q: %q, want %q", ip, got, want)
+		}
 	}
 }
