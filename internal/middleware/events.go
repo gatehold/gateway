@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -35,6 +36,10 @@ type eventsConfig struct {
 	ip                 string      // full, truncate or none
 	ipKnown            bool        // false: an unknown events.ip, read as full
 	ipValue            interface{} // the events.ip as set
+	// subjects: nil for every subject; else the types recorded, none when no type is known
+	subjects        []string
+	subjectsUnknown []string // the unknown values, as text, to report
+	subjectsNone    bool     // a list with no known type, or not a list: no events
 }
 
 func eventsConfigOf(regData *types.RegistryData) *eventsConfig {
@@ -56,7 +61,86 @@ func eventsConfigOf(regData *types.RegistryData) *eventsConfig {
 	var hasIP bool
 	c.ipValue, hasIP = ev["ip"]
 	c.ip, c.ipKnown = eventsIPMode(c.ipValue, hasIP)
+	c.subjects, c.subjectsUnknown, c.subjectsNone = eventsSubjectsOf(ev["subjects"])
 	return c
+}
+
+// eventsSubjectsOf reads events.subjects as soajs.controller mw/events eventSubjects: missing,
+// null or an empty list is every subject (nil). Unlike policyCheck.subjects, recording every
+// subject is the unsafe direction here, since it records people: a list with no known type, or a
+// value that is not a list, records no events; unknown values are ignored and reported.
+func eventsSubjectsOf(v interface{}) (subjects, unknown []string, none bool) {
+	if v == nil {
+		return nil, nil, false
+	}
+	list, isList := v.([]interface{})
+	if isList && len(list) == 0 {
+		return nil, nil, false
+	}
+	known := []string{}
+	for _, t := range list {
+		s, isString := t.(string)
+		if !isString || !policySubjectTypes[s] {
+			unknown = append(unknown, eventsValueText(t))
+			continue
+		}
+		seen := false
+		for _, k := range known {
+			seen = seen || k == s
+		}
+		if !seen {
+			known = append(known, s)
+		}
+	}
+	return known, unknown, len(known) == 0
+}
+
+// eventsValueText is a registry value as JavaScript's String() writes it.
+func eventsValueText(v interface{}) string {
+	switch t := v.(type) {
+	case float64:
+		return jsFormatNumber(t)
+	case int:
+		return strconv.Itoa(t)
+	case int32:
+		return strconv.FormatInt(int64(t), 10)
+	case int64:
+		return strconv.FormatInt(t, 10)
+	case map[string]interface{}:
+		return "[object Object]"
+	}
+	return jsToString(v)
+}
+
+// subjectOn: the call's subject type is recorded, see eventsSubjectsOf.
+func (c *eventsConfig) subjectOn(soajsCtx *SOAJSContext) bool {
+	if c.subjects == nil {
+		return true
+	}
+	kind := subjectTypeOf(soajsCtx)
+	for _, t := range c.subjects {
+		if t == kind {
+			return true
+		}
+	}
+	return false
+}
+
+// subjectTypeOf is the subject type of a call, the policy check's subject.type: agent for a user
+// whose token is restricted, user for another signed-in user, tenant when there is no user (a
+// call refused before a user is known included).
+func subjectTypeOf(soajsCtx *SOAJSContext) string {
+	params := &types.ServiceParams{}
+	if soajsCtx.Controller != nil && soajsCtx.Controller.ServiceParams != nil {
+		params = soajsCtx.Controller.ServiceParams
+	}
+	if user := eventUser(soajsCtx, params); user != nil && (user.ID != "" || user.Username != "") {
+		if user.Agent {
+			return "agent"
+		}
+		return "user"
+	}
+	return "tenant"
 }
 
 // serviceOn: without services every service emits; with them, only those enabled.
@@ -72,7 +156,7 @@ func (c *eventsConfig) serviceOn(service string) bool {
 type DatabaseFor func(name string) (*drv.Database, error)
 
 // CallEvents emits a call event for each request from the key step on, as configured by the
-// custom registry gateway events {enabled, sink, mongo {db, collection}, queueSize, services, ip}:
+// custom registry gateway events {enabled, sink, mongo {db, collection}, queueSize, services, subjects, ip}:
 // the request's identity and routing, its status and SOAJS code, how long it took; never bodies,
 // query values, headers, tokens or keys. Events are queued and written by a background worker,
 // to a time-series collection (sink mongo) or the log (sink log). Off, it changes nothing.
@@ -177,6 +261,16 @@ func (ce *CallEvents) Middleware() Middleware {
 			start := time.Now()
 			ew := &eventWriter{ResponseWriter: w}
 			next.ServeHTTP(ew, r)
+			if len(c.subjectsUnknown) > 0 || c.subjectsNone {
+				ce.mu.Lock()
+				for _, value := range c.subjectsUnknown {
+					ce.logOnce("subject-"+value, "configuration error: unknown call events subject ["+value+"]; it can only be [agent || user || tenant]. Ignored.")
+				}
+				if c.subjectsNone {
+					ce.logOnce("subjects-none", "configuration error: call events subjects has no known subject type (agent, user, tenant); recording no events.")
+				}
+				ce.mu.Unlock()
+			}
 			if !c.ipKnown {
 				value := jsToString(c.ipValue)
 				ce.mu.Lock()
@@ -184,7 +278,7 @@ func (ce *CallEvents) Middleware() Middleware {
 				ce.mu.Unlock()
 			}
 			ev := ce.event(r, soajsCtx, ew, start, c.ip)
-			if ev == nil || !c.serviceOn(ev.Service) {
+			if ev == nil || !c.serviceOn(ev.Service) || !c.subjectOn(soajsCtx) {
 				return
 			}
 			ce.emitterFor(c).Emit(ev)

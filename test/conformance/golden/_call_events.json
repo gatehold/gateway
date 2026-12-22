@@ -2,7 +2,6 @@
   {
     "api": "/hello",
     "appId": "6a0e000000000000000000a2",
-    "cache": "HIT",
     "env": "dev",
     "method": "GET",
     "package": "CONF_DEFAULT",
@@ -16,30 +15,7 @@
       "id": "6a0e00000000000000000001"
     },
     "user": {
-      "id": "6a0e000000000000000000ab",
-      "username": "conformance"
-    },
-    "version": "1"
-  },
-  {
-    "api": "/hello",
-    "appId": "6a0e000000000000000000a2",
-    "code": {
-      "$numberInt": "165"
-    },
-    "env": "dev",
-    "method": "GET",
-    "package": "CONF_DEFAULT",
-    "product": "CONF",
-    "service": "other",
-    "status": {
-      "$numberInt": "500"
-    },
-    "tenant": {
-      "code": "CONF",
-      "id": "6a0e00000000000000000001"
-    },
-    "user": {
+      "agent": true,
       "id": "6a0e000000000000000000ab",
       "username": "conformance"
     },
@@ -83,48 +59,7 @@
       "id": "6a0e00000000000000000001"
     },
     "user": {
-      "id": "6a0e000000000000000000ab",
-      "username": "conformance"
-    },
-    "version": "1"
-  },
-  {
-    "api": "/hello",
-    "appId": "6a0e000000000000000000a2",
-    "env": "dev",
-    "method": "GET",
-    "package": "CONF_DEFAULT",
-    "product": "CONF",
-    "service": "other",
-    "status": {
-      "$numberInt": "200"
-    },
-    "tenant": {
-      "code": "CONF",
-      "id": "6a0e00000000000000000001"
-    },
-    "user": {
-      "id": "6a0e000000000000000000ab",
-      "username": "conformance"
-    },
-    "version": "1"
-  },
-  {
-    "api": "/hello",
-    "appId": "6a0e000000000000000000a2",
-    "env": "dev",
-    "method": "GET",
-    "package": "CONF_DEFAULT",
-    "product": "CONF",
-    "service": "other",
-    "status": {
-      "$numberInt": "200"
-    },
-    "tenant": {
-      "code": "CONF",
-      "id": "6a0e00000000000000000001"
-    },
-    "user": {
+      "agent": true,
       "id": "6a0e000000000000000000ab",
       "username": "conformance"
     },
@@ -556,66 +491,6 @@
     "user": {
       "id": "6a0e000000000000000000ac",
       "username": "console_owner"
-    },
-    "version": "1"
-  },
-  {
-    "api": "/throttled",
-    "appId": "6a0e000000000000000000a2",
-    "env": "dev",
-    "method": "GET",
-    "package": "CONF_DEFAULT",
-    "product": "CONF",
-    "service": "other",
-    "status": {
-      "$numberInt": "429"
-    },
-    "tenant": {
-      "code": "CONF",
-      "id": "6a0e00000000000000000001"
-    },
-    "user": {
-      "id": "6a0e000000000000000000ab",
-      "username": "conformance"
-    },
-    "version": "1"
-  },
-  {
-    "appId": "6a0e00000000000000000099",
-    "env": "dev",
-    "method": "GET",
-    "package": "CNFP_DEFAULT",
-    "product": "CNFP",
-    "service": "other",
-    "status": {
-      "$numberInt": "200"
-    },
-    "tenant": {
-      "code": "CNFB",
-      "id": "6a0e00000000000000000004"
-    },
-    "version": "1"
-  },
-  {
-    "appId": "6a0e000000000000000000a3",
-    "code": {
-      "$numberInt": "154"
-    },
-    "env": "dev",
-    "method": "GET",
-    "package": "CONF_NOSVC",
-    "product": "CONF",
-    "service": "other",
-    "status": {
-      "$numberInt": "401"
-    },
-    "tenant": {
-      "code": "CONF",
-      "id": "6a0e00000000000000000001"
-    },
-    "user": {
-      "id": "6a0e000000000000000000ab",
-      "username": "conformance"
     },
     "version": "1"
   },

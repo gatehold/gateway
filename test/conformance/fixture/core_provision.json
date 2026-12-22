@@ -422,6 +422,10 @@
             "collection": "call_events"
           },
           "ip": "none",
+          "subjects": [
+            "agent",
+            "agnet"
+          ],
           "services": {
             "other": {
               "enabled": true

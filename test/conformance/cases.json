@@ -716,13 +716,43 @@
   },
   {
     "name": "events_ip_none",
-    "about": "call events ip none (dev, other only): the event has no ip (its own query, so the response cache of /other/hello is not shared)",
+    "about": "call events ip none (dev, other only, agents only): the event of an agent call has no ip (its own query, so the response cache of /other/hello is not shared)",
     "method": "GET",
     "path": "/other/v1/hello?events=ip",
     "headers": {
       "key": "$KEY_DEFAULT",
-      "access_token": "$TOKEN_VALID",
+      "Authorization": "Bearer $TOKEN_AGENT_KEY",
       "X-Real-IP": "203.0.113.77"
+    }
+  },
+  {
+    "name": "events_subjects_user_not_recorded",
+    "about": "call events subjects (dev: agent and the typo agnet, service other only): a user's call writes no event",
+    "method": "GET",
+    "path": "/other/v1/hello?events=user",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "access_token": "$TOKEN_VALID"
+    }
+  },
+  {
+    "name": "events_subjects_agent_recorded",
+    "about": "call events subjects (dev): an agent's call writes its event; the typo agnet is ignored (reported at error)",
+    "method": "GET",
+    "path": "/other/v1/hello?events=agent",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "Authorization": "Bearer $TOKEN_AGENT_KEY"
+    }
+  },
+  {
+    "name": "events_subjects_service_off",
+    "about": "call events subjects with services (dev): an agent's call to conform, a service not enabled, writes no event",
+    "method": "GET",
+    "path": "/conform/v1/private/hello?events=agent",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "Authorization": "Bearer $TOKEN_AGENT_KEY"
     }
   },
   {

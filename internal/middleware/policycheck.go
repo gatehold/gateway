@@ -470,10 +470,7 @@ func policySubject(soajsCtx *SOAJSContext) *omap {
 		main = newOmap().set("id", tenant.Main.ID).set("code", mainCode)
 	}
 	if user := eventUser(soajsCtx, soajsCtx.Controller.ServiceParams); user != nil && (user.ID != "" || user.Username != "") {
-		kind := "user"
-		if user.Agent {
-			kind = "agent"
-		}
+		kind := subjectTypeOf(soajsCtx)
 		uid := user.ID
 		if uid == "" {
 			uid = user.Username

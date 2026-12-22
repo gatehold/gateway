@@ -234,6 +234,9 @@
                   "ip": {
                     "description": "full (the default), truncate or none. Any other value is read as full and reported once at error, as Node.js does; an enum here would leave the call events out."
                   },
+                  "subjects": {
+                    "description": "The subject types recorded: agent, user, tenant. Missing, null or empty: every subject. Unknown values are ignored and reported; a list with no known type, or a value that is not a list, records no events. Any value is accepted here so that rule applies, as Node.js does."
+                  },
                   "services": {
                     "type": "object",
                     "additionalProperties": {
