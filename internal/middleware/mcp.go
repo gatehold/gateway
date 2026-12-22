@@ -25,7 +25,7 @@ const (
 	mcpNameMax     = 64
 	mcpIdemArg     = "_idempotencyKey"
 	// the argument a tool call repeats with the approval id it was given, on the tools whose API
-	// the policy check marks (experimental)
+	// the policy check marks
 	mcpApprovalArg = "_approvalId"
 
 	rpcParse          = -32700

@@ -1,7 +1,6 @@
 package middleware
 
-// Policy check (EXPERIMENTAL: the configuration and the question can still change in a minor
-// release), as soajs.controller mw/policyCheck.
+// Policy check, as soajs.controller mw/policyCheck.
 //
 // For the APIs the custom registry gateway.policyCheck marks, the gateway asks an external policy
 // decision point before forwarding the call. The question is an OpenID AuthZEN Authorization API
