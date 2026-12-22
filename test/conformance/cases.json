@@ -659,6 +659,31 @@
     }
   },
   {
+    "name": "policy_idempotency_key",
+    "about": "policy check: a call the idempotency step handles (POST /policy/deny, service ttl 30000) sends its Idempotency-Key and ttl as context.idempotencyKey and idempotencyTtlMs; refused, so the check echoes the question",
+    "method": "POST",
+    "path": "/conform/v1/policy/deny?idem=1",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "access_token": "$TOKEN_VALID",
+      "Content-Type": "application/json",
+      "Idempotency-Key": "7d4e1a2b-3c5f-4a6b-9c8d-0e1f2a3b4c5d"
+    },
+    "body": "{\"n\":1}"
+  },
+  {
+    "name": "policy_idempotency_key_not_handled",
+    "about": "policy check: an Idempotency-Key on a call the idempotency step does not handle (a GET) is not sent: context.idempotencyKey and idempotencyTtlMs null",
+    "method": "GET",
+    "path": "/conform/v1/policy/deny?idem=1",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "access_token": "$TOKEN_VALID",
+      "Content-Type": "application/json",
+      "Idempotency-Key": "7d4e1a2b-3c5f-4a6b-9c8d-0e1f2a3b4c5d"
+    }
+  },
+  {
     "name": "policy_subjects_user_skipped",
     "about": "policy check subjects: the dashboard lists user and tenant, its conform entry replaces that with agent only; a user's call goes on, the check is not asked (it would refuse a call with no case)",
     "env": "dashboard",
@@ -1131,14 +1156,14 @@
   },
   {
     "name": "mcp_tools_call_policy_deny",
-    "about": "policy check through MCP: a refused call is a tool error; the question carries the tool name and the agent",
+    "about": "policy check through MCP: a refused call is a tool error; the question carries the tool name, the agent and the Idempotency-Key of _idempotencyKey (a tool call without one gets a new key)",
     "method": "POST",
     "path": "/soajs/mcp",
     "headers": {
       "Content-Type": "application/json",
       "Authorization": "Bearer $TOKEN_AGENT_KEY"
     },
-    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"conform_policyCase\",\"arguments\":{\"case\":\"deny\",\"note\":\"n\"}}}",
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"conform_policyCase\",\"arguments\":{\"case\":\"deny\",\"note\":\"n\",\"_idempotencyKey\":\"5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e\"}}}",
     "compareJSON": true
   },
   {
