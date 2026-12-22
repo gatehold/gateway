@@ -371,8 +371,10 @@
             "conform": {
               "enabled": true,
               "enforce": true,
+              "ttl": 30000,
               "apis": [
-                "PATCH /private/item/:id"
+                "PATCH /private/item/:id",
+                "POST /policy/deny"
               ]
             }
           }
