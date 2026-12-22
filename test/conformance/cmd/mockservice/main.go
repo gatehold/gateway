@@ -13,6 +13,7 @@ import (
 	"log"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 )
 
@@ -24,7 +25,8 @@ var requestIDField = regexp.MustCompile(`"requestId":"[^"]*"`)
 // policyCheck answers an AuthZEN access evaluation request by the case of the call
 // (resource.properties.params.case): allow, deny (the question as the reason, its requestId
 // masked, so a case compares the questions of both gateways), plain (refused, no reason), pending
-// (waiting for ap-1, allowed when repeated with it), error (500), garbage (not JSON), slow (after
+// (waiting for ap-1, allowed when repeated with it), pendinglong and pendingspace (waiting, with an
+// approval id of 257 characters or with a space), error (500), garbage (not JSON), slow (after
 // the gateway's timeout). A call with no case (an API without :case) is refused like deny, so a
 // case shows whether the gateway asked. A call without the secret is answered 401.
 func policyCheck(w http.ResponseWriter, r *http.Request) {
@@ -61,6 +63,10 @@ func policyCheck(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		write(w, map[string]interface{}{"decision": false, "context": map[string]interface{}{"pending": map[string]interface{}{"approvalId": "ap-1", "retryAfter": 30}}})
+	case "pendinglong":
+		write(w, map[string]interface{}{"decision": false, "context": map[string]interface{}{"pending": map[string]interface{}{"approvalId": strings.Repeat("a", 257)}}})
+	case "pendingspace":
+		write(w, map[string]interface{}{"decision": false, "context": map[string]interface{}{"pending": map[string]interface{}{"approvalId": "ap 1"}}})
 	case "error":
 		w.WriteHeader(http.StatusInternalServerError)
 	case "garbage":

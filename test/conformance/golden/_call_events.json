@@ -1,9 +1,140 @@
 [
   {
+    "api": "/hello",
+    "appId": "6a0e000000000000000000a2",
+    "cache": "HIT",
+    "env": "dev",
+    "method": "GET",
+    "package": "CONF_DEFAULT",
+    "product": "CONF",
+    "service": "other",
+    "status": {
+      "$numberInt": "200"
+    },
+    "tenant": {
+      "code": "CONF",
+      "id": "6a0e00000000000000000001"
+    },
+    "user": {
+      "id": "6a0e000000000000000000ab",
+      "username": "conformance"
+    },
+    "version": "1"
+  },
+  {
+    "api": "/hello",
+    "appId": "6a0e000000000000000000a2",
+    "code": {
+      "$numberInt": "165"
+    },
+    "env": "dev",
+    "method": "GET",
+    "package": "CONF_DEFAULT",
+    "product": "CONF",
+    "service": "other",
+    "status": {
+      "$numberInt": "500"
+    },
+    "tenant": {
+      "code": "CONF",
+      "id": "6a0e00000000000000000001"
+    },
+    "user": {
+      "id": "6a0e000000000000000000ab",
+      "username": "conformance"
+    },
+    "version": "1"
+  },
+  {
+    "api": "/hello",
+    "appId": "6a0e000000000000000000a2",
+    "env": "dev",
+    "method": "GET",
+    "package": "CONF_DEFAULT",
+    "product": "CONF",
+    "service": "other",
+    "status": {
+      "$numberInt": "200"
+    },
+    "tenant": {
+      "code": "CONF",
+      "id": "6a0e00000000000000000001"
+    },
+    "user": {
+      "agent": true,
+      "id": "6a0e000000000000000000ab",
+      "username": "conformance"
+    },
+    "version": "1"
+  },
+  {
+    "api": "/hello",
+    "appId": "6a0e000000000000000000a2",
+    "env": "dev",
+    "method": "GET",
+    "package": "CONF_DEFAULT",
+    "product": "CONF",
+    "service": "other",
+    "status": {
+      "$numberInt": "200"
+    },
+    "tenant": {
+      "code": "CONF",
+      "id": "6a0e00000000000000000001"
+    },
+    "user": {
+      "id": "6a0e000000000000000000ab",
+      "username": "conformance"
+    },
+    "version": "1"
+  },
+  {
+    "api": "/hello",
+    "appId": "6a0e000000000000000000a2",
+    "env": "dev",
+    "method": "GET",
+    "package": "CONF_DEFAULT",
+    "product": "CONF",
+    "service": "other",
+    "status": {
+      "$numberInt": "200"
+    },
+    "tenant": {
+      "code": "CONF",
+      "id": "6a0e00000000000000000001"
+    },
+    "user": {
+      "id": "6a0e000000000000000000ab",
+      "username": "conformance"
+    },
+    "version": "1"
+  },
+  {
+    "api": "/hello",
+    "appId": "6a0e000000000000000000a2",
+    "env": "dev",
+    "method": "GET",
+    "package": "CONF_DEFAULT",
+    "product": "CONF",
+    "service": "other",
+    "status": {
+      "$numberInt": "200"
+    },
+    "tenant": {
+      "code": "CONF",
+      "id": "6a0e00000000000000000001"
+    },
+    "user": {
+      "id": "6a0e000000000000000000ab",
+      "username": "conformance"
+    },
+    "version": "1"
+  },
+  {
     "api": "/private/admin",
     "appId": "6a0e000000000000000000a6",
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -25,7 +156,7 @@
     "api": "/private/admin",
     "appId": "6a0e000000000000000000a6",
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -47,7 +178,7 @@
     "api": "/private/admin",
     "appId": "6a0e000000000000000000a6",
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -69,7 +200,7 @@
     "api": "/private/admin",
     "appId": "6a0e000000000000000000a6",
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -91,7 +222,7 @@
     "api": "/private/admin",
     "appId": "6a0e000000000000000000a6",
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -113,7 +244,7 @@
     "api": "/private/admin",
     "appId": "6a0e000000000000000000a6",
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -138,7 +269,7 @@
       "$numberInt": "146"
     },
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -163,7 +294,7 @@
       "$numberInt": "146"
     },
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -188,7 +319,7 @@
       "$numberInt": "146"
     },
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -213,7 +344,7 @@
       "$numberInt": "146"
     },
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -238,7 +369,7 @@
       "$numberInt": "146"
     },
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -263,7 +394,7 @@
       "$numberInt": "184"
     },
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "policy": "deny",
@@ -287,7 +418,7 @@
     "api": "/private/hello",
     "appId": "6a0e000000000000000000a6",
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -309,7 +440,7 @@
     "api": "/private/hello",
     "appId": "6a0e000000000000000000a6",
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -331,7 +462,7 @@
     "api": "/private/hello",
     "appId": "6a0e000000000000000000a6",
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -353,7 +484,43 @@
     "api": "/public/hello",
     "appId": "6a0e000000000000000000a6",
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
+    "method": "GET",
+    "package": "DSBRD_DEFAULT",
+    "product": "DSBRD",
+    "service": "conform",
+    "status": {
+      "$numberInt": "200"
+    },
+    "tenant": {
+      "code": "DBTN",
+      "id": "6a0e00000000000000000002"
+    },
+    "version": "1"
+  },
+  {
+    "api": "/public/hello",
+    "appId": "6a0e000000000000000000a6",
+    "env": "dashboard",
+    "ip": "2001:db8:1::",
+    "method": "GET",
+    "package": "DSBRD_DEFAULT",
+    "product": "DSBRD",
+    "service": "conform",
+    "status": {
+      "$numberInt": "200"
+    },
+    "tenant": {
+      "code": "DBTN",
+      "id": "6a0e00000000000000000002"
+    },
+    "version": "1"
+  },
+  {
+    "api": "/public/hello",
+    "appId": "6a0e000000000000000000a6",
+    "env": "dashboard",
+    "ip": "203.0.113.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -374,7 +541,7 @@
       "$numberInt": "190"
     },
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "POST",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -393,12 +560,72 @@
     "version": "1"
   },
   {
+    "api": "/throttled",
+    "appId": "6a0e000000000000000000a2",
+    "env": "dev",
+    "method": "GET",
+    "package": "CONF_DEFAULT",
+    "product": "CONF",
+    "service": "other",
+    "status": {
+      "$numberInt": "429"
+    },
+    "tenant": {
+      "code": "CONF",
+      "id": "6a0e00000000000000000001"
+    },
+    "user": {
+      "id": "6a0e000000000000000000ab",
+      "username": "conformance"
+    },
+    "version": "1"
+  },
+  {
+    "appId": "6a0e00000000000000000099",
+    "env": "dev",
+    "method": "GET",
+    "package": "CNFP_DEFAULT",
+    "product": "CNFP",
+    "service": "other",
+    "status": {
+      "$numberInt": "200"
+    },
+    "tenant": {
+      "code": "CNFB",
+      "id": "6a0e00000000000000000004"
+    },
+    "version": "1"
+  },
+  {
+    "appId": "6a0e000000000000000000a3",
+    "code": {
+      "$numberInt": "154"
+    },
+    "env": "dev",
+    "method": "GET",
+    "package": "CONF_NOSVC",
+    "product": "CONF",
+    "service": "other",
+    "status": {
+      "$numberInt": "401"
+    },
+    "tenant": {
+      "code": "CONF",
+      "id": "6a0e00000000000000000001"
+    },
+    "user": {
+      "id": "6a0e000000000000000000ab",
+      "username": "conformance"
+    },
+    "version": "1"
+  },
+  {
     "appId": "6a0e000000000000000000a6",
     "code": {
       "$numberInt": "159"
     },
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -422,7 +649,7 @@
       "$numberInt": "159"
     },
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "package": "DSBRD_DEFAULT",
     "product": "DSBRD",
@@ -445,7 +672,7 @@
       "$numberInt": "148"
     },
     "env": "dashboard",
-    "ip": "127.0.0.1",
+    "ip": "127.0.0.0",
     "method": "GET",
     "service": "conform",
     "status": {

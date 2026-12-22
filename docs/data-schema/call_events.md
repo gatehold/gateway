@@ -28,6 +28,6 @@ The documents carry identity and routing, never request or response bodies, quer
 | `cache` | string | | `HIT` when the answer came from the response cache. |
 | `policy` | string | | The policy check of the call: `allow`, `deny`, `pending` or `error`. |
 | `approvalId` | string | | The approval id of a checked call: the one the check gave a waiting call, else the one the call was repeated with. |
-| `ip` | string | | The client IP. |
+| `ip` | string | | The client IP: as received, truncated, or absent, by `events.ip` in the custom registry ([custom_registry.md](custom_registry.md)). |
 
 No index besides the time-series bucketing; retention is the collection's to set (`expireAfterSeconds`), not the gateway's.
