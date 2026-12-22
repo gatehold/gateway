@@ -621,7 +621,7 @@ func (o *omap) get2(k string) (string, bool) {
 }
 
 // PolicyCheck is the policy check middleware, after mt and before idempotency.
-func PolicyCheck(reg registry.Registry, env string, logger *zap.Logger) Middleware {
+func PolicyCheck(reg registry.Registry, env string, idempotencyModels map[string]IdempotencyModel, logger *zap.Logger) Middleware {
 	env = strings.ToLower(env)
 	var once sync.Map
 	return func(next http.Handler) http.Handler {
@@ -772,12 +772,19 @@ func PolicyCheck(reg registry.Registry, env string, logger *zap.Logger) Middlewa
 			if approvalID != "" {
 				approval = approvalID
 			}
+			// the call's Idempotency-Key when the idempotency step, after the check, handles it: a
+			// repeated call is asked again, the check can tell it is the same call
+			var idemKey, idemTTL interface{}
+			if key, ttl, ok := idempotencyAppliesTo(regData, soajsCtx, r, idempotencyModels); ok {
+				idemKey, idemTTL = key, ttl.Milliseconds()
+			}
 			question := newOmap().
 				set("subject", policySubject(soajsCtx)).
 				set("action", newOmap().set("name", action).set("properties", newOmap().set("method", method))).
 				set("resource", newOmap().set("type", "api").set("id", service+"/"+info.ServiceVersion+route).set("properties", props)).
 				set("context", newOmap().set("requestId", requestID).set("env", env).set("product", product).set("package", pkg).
-					set("argsDigest", digest).set("mcpTool", tool).set("approvalId", approval))
+					set("argsDigest", digest).set("mcpTool", tool).set("approvalId", approval).
+					set("idempotencyKey", idemKey).set("idempotencyTtlMs", idemTTL))
 
 			answer := policyAsk(config, secret, question)
 			if answer.err != "" {

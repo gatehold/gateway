@@ -14,6 +14,7 @@ import (
 
 	"github.com/soajs/soajs.controller.go/internal/dataschema"
 	"github.com/soajs/soajs.controller.go/internal/registry"
+	"github.com/soajs/soajs.controller.go/pkg/types"
 	"go.mongodb.org/mongo-driver/bson"
 	drv "go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -110,48 +111,15 @@ func Idempotency(reg registry.Registry, models map[string]IdempotencyModel, logg
 				return
 			}
 			soajsCtx := GetSOAJSContext(r.Context())
-			if soajsCtx == nil || soajsCtx.Tenant == nil || soajsCtx.Controller == nil || soajsCtx.Controller.ServiceParams == nil ||
-				soajsCtx.Controller.ServiceParams.URLInfo == nil {
+			scope := idempotencyScopeOf(reg.Get(), soajsCtx, r.Method)
+			if scope.apisNotList {
+				logOnce("apis_"+scope.serviceName, "Idempotency: the apis of service ["+scope.serviceName+"] are not a list; the service is skipped.")
+			}
+			if !scope.in {
 				next.ServeHTTP(w, r)
 				return
 			}
-			method := strings.ToUpper(r.Method)
-			regData := reg.Get()
-			if method == http.MethodGet || regData == nil {
-				next.ServeHTTP(w, r)
-				return
-			}
-			gateway, _ := regData.CustomRegistry["gateway"].(map[string]interface{})
-			value, _ := gateway["value"].(map[string]interface{})
-			config, _ := value["idempotency"].(map[string]interface{})
-			if config == nil {
-				next.ServeHTTP(w, r)
-				return
-			}
-			info := soajsCtx.Controller.ServiceParams.URLInfo
-			services, _ := config["services"].(map[string]interface{})
-			service, _ := services[info.ServiceName].(map[string]interface{})
-			if service == nil || !truthy(service["enabled"]) {
-				next.ServeHTTP(w, r)
-				return
-			}
-			// the API path: the parsed path after the service segment
-			apiPath := "/"
-			if segments := strings.Split(info.OriginalPath, "/"); len(segments) > 2 {
-				apiPath = "/" + strings.Join(segments[2:], "/")
-			}
-			if apis, has := service["apis"]; has && truthy(apis) {
-				list, ok := apis.([]interface{})
-				if !ok {
-					logOnce("apis_"+info.ServiceName, "Idempotency: the apis of service ["+info.ServiceName+"] are not a list; the service is skipped.")
-					next.ServeHTTP(w, r)
-					return
-				}
-				if !matchesIdempotentAPI(method, apiPath, list) {
-					next.ServeHTTP(w, r)
-					return
-				}
-			}
+			config, service := scope.config, scope.service
 			enforce, isBool := service["enforce"].(bool)
 			if !isBool {
 				enforce = config["enforce"] == true
@@ -164,20 +132,14 @@ func Idempotency(reg registry.Registry, models map[string]IdempotencyModel, logg
 				next.ServeHTTP(w, r)
 				return
 			}
-			modelName := "memory"
-			if m, ok := config["model"].(string); ok && m != "" {
-				modelName = m
-			}
+			modelName := scope.modelName
 			model := models[modelName]
 			if model == nil {
 				logOnce("model_"+modelName, "Idempotency: Unknown model ["+modelName+"]. It can only be [memory || mongo]. Idempotency is off.")
 				next.ServeHTTP(w, r)
 				return
 			}
-			ttl := time.Duration(number(service["ttl"])) * time.Millisecond
-			if ttl == 0 {
-				ttl = 60000 * time.Millisecond
-			}
+			ttl := scope.ttl
 			key := idempotencyKey{l1: soajsCtx.Tenant.ID, l2: header}
 
 			if existing := model.Get(key); existing != nil {
@@ -204,6 +166,84 @@ func Idempotency(reg registry.Registry, models map[string]IdempotencyModel, logg
 			}
 		})
 	}
+}
+
+// idempotencyScope is the idempotency scope of a call, as soajs.controller mw/idempotency scopeOf.
+type idempotencyScope struct {
+	in          bool // a call that is not a GET, to an enabled service and a matched API
+	config      map[string]interface{}
+	service     map[string]interface{}
+	serviceName string
+	modelName   string
+	ttl         time.Duration
+	apisNotList bool // the service's apis are not a list: the service is skipped
+}
+
+// idempotencyScopeOf: the call targets an idempotency-enabled service and a matched API (every API
+// when the entry has no apis), with a method other than GET. The key itself is not looked at.
+func idempotencyScopeOf(regData *types.RegistryData, soajsCtx *SOAJSContext, method string) idempotencyScope {
+	out := idempotencyScope{}
+	if soajsCtx == nil || soajsCtx.Tenant == nil || soajsCtx.Controller == nil || soajsCtx.Controller.ServiceParams == nil ||
+		soajsCtx.Controller.ServiceParams.URLInfo == nil {
+		return out
+	}
+	method = strings.ToUpper(method)
+	if method == http.MethodGet || regData == nil {
+		return out
+	}
+	gateway, _ := regData.CustomRegistry["gateway"].(map[string]interface{})
+	value, _ := gateway["value"].(map[string]interface{})
+	config, _ := value["idempotency"].(map[string]interface{})
+	if config == nil {
+		return out
+	}
+	info := soajsCtx.Controller.ServiceParams.URLInfo
+	out.serviceName = info.ServiceName
+	services, _ := config["services"].(map[string]interface{})
+	service, _ := services[info.ServiceName].(map[string]interface{})
+	if service == nil || !truthy(service["enabled"]) {
+		return out
+	}
+	// the API path: the parsed path after the service segment
+	apiPath := "/"
+	if segments := strings.Split(info.OriginalPath, "/"); len(segments) > 2 {
+		apiPath = "/" + strings.Join(segments[2:], "/")
+	}
+	if apis, has := service["apis"]; has && truthy(apis) {
+		list, ok := apis.([]interface{})
+		if !ok {
+			out.apisNotList = true
+			return out
+		}
+		if !matchesIdempotentAPI(method, apiPath, list) {
+			return out
+		}
+	}
+	out.in, out.config, out.service = true, config, service
+	out.modelName = "memory"
+	if m, ok := config["model"].(string); ok && m != "" {
+		out.modelName = m
+	}
+	out.ttl = time.Duration(number(service["ttl"])) * time.Millisecond
+	if out.ttl == 0 {
+		out.ttl = 60000 * time.Millisecond
+	}
+	return out
+}
+
+// idempotencyAppliesTo is soajs.controller mw/idempotency appliesTo: the call's Idempotency-Key
+// and ttl when the idempotency step handles the call (in scope, a UUID v4 key, a model it has);
+// ok false otherwise. The policy check sends it in its question.
+func idempotencyAppliesTo(regData *types.RegistryData, soajsCtx *SOAJSContext, r *http.Request, models map[string]IdempotencyModel) (key string, ttl time.Duration, ok bool) {
+	header := strings.Join(r.Header.Values("Idempotency-Key"), ", ")
+	if header == "" || !uuidV4.MatchString(header) {
+		return "", 0, false
+	}
+	scope := idempotencyScopeOf(regData, soajsCtx, r.Method)
+	if !scope.in || models[scope.modelName] == nil {
+		return "", 0, false
+	}
+	return header, scope.ttl, true
 }
 
 // matchesIdempotentAPI is matchesApi: "METHOD /path" exactly, or segment by segment, a ":param"

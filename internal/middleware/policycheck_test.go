@@ -114,7 +114,7 @@ func newPolicyEnv(t *testing.T) *policyEnv {
 			"apis": []interface{}{"POST /orders", "DELETE /orders/:id", "GET /orders/:id/label"},
 		}},
 	}, nil)
-	pe.policyMw = PolicyCheck(pe.e.reg, "DEV", pe.logger)
+	pe.policyMw = PolicyCheck(pe.e.reg, "DEV", map[string]IdempotencyModel{"memory": pe.idem}, pe.logger)
 	return pe
 }
 
@@ -231,7 +231,7 @@ func TestPolicyCheck_AllowQuestion(t *testing.T) {
 	want := `{"subject":{"type":"agent","id":"u1","properties":{"username":"agent1","tenant":{"id":"t1","code":"TNT","main":null}}},` +
 		`"action":{"name":"POST /orders","properties":{"method":"POST"}},` +
 		`"resource":{"type":"api","id":"svc/2/orders","properties":{"service":"svc","version":"2","path":"/orders","params":{},"query":{"z":"2","a":"0"},"body":{"amount":1200,"to":"x"}}},` +
-		`"context":{"requestId":"REQ","env":"dev","product":"PROD","package":"PROD_PCK","argsDigest":"` + policyDigest("POST", "/orders", "a=1&a=0&z=2", body) + `","mcpTool":null,"approvalId":null}}`
+		`"context":{"requestId":"REQ","env":"dev","product":"PROD","package":"PROD_PCK","argsDigest":"` + policyDigest("POST", "/orders", "a=1&a=0&z=2", body) + `","mcpTool":null,"approvalId":null,"idempotencyKey":null,"idempotencyTtlMs":null}}`
 	got := asked[0].body
 	q := question(t, asked[0])
 	got = strings.Replace(got, `"requestId":"`+q["context"].(map[string]interface{})["requestId"].(string)+`"`, `"requestId":"REQ"`, 1)
@@ -760,5 +760,92 @@ func TestMCPPolicy_ListToolsArg(t *testing.T) {
 	reg.CustomRegistry["gateway"].(map[string]interface{})["value"].(map[string]interface{})["policyCheck"].(map[string]interface{})["enabled"] = false
 	if policyMarks(reg, "urac", "POST", "/anything", nil) {
 		t.Error("off")
+	}
+}
+
+func TestPolicyCheck_IdempotencyKey(t *testing.T) {
+	pe := newPolicyEnv(t)
+	key := "3f1c2a9e-8b7d-4c6e-9a5f-1d2e3f4a5b6c"
+	pe.setConfig(pe.policy(), map[string]interface{}{"services": map[string]interface{}{"svc": map[string]interface{}{
+		"enabled": true, "ttl": 5000.0, "apis": []interface{}{"POST /orders"}}}})
+	pe.check.answerWith(200, `{"decision":true}`, 0)
+	pe.serve(policyRequest("POST", "/svc/orders", `{"a":1}`, map[string]string{"Idempotency-Key": key}))
+	pe.serve(policyRequest("POST", "/svc/orders", `{"a":1}`, nil))
+	// DELETE /orders/:id is checked, not an idempotency api
+	pe.serve(policyRequest("DELETE", "/svc/orders/9", "", map[string]string{"Idempotency-Key": key}))
+	raw := pe.check.questions()
+	if len(raw) != 3 {
+		t.Fatalf("asked %d", len(raw))
+	}
+	asked := []map[string]interface{}{question(t, raw[0]), question(t, raw[1]), question(t, raw[2])}
+	if dig(asked[0], "context", "idempotencyKey") != key || jsStringify(dig(asked[0], "context", "idempotencyTtlMs")) != "5000" {
+		t.Errorf("with a key: %v", asked[0]["context"])
+	}
+	for i := 1; i < 3; i++ {
+		c := asked[i]["context"].(map[string]interface{})
+		if v, has := c["idempotencyKey"]; !has || v != nil {
+			t.Errorf("%d: idempotencyKey %v", i, c)
+		}
+		if v, has := c["idempotencyTtlMs"]; !has || v != nil {
+			t.Errorf("%d: idempotencyTtlMs %v", i, c)
+		}
+	}
+	if dig(asked[0], "context", "argsDigest") != dig(asked[1], "context", "argsDigest") {
+		t.Error("the key is in argsDigest")
+	}
+}
+
+func TestIdempotencyAppliesTo(t *testing.T) {
+	key := "3f1c2a9e-8b7d-4c6e-9a5f-1d2e3f4a5b6c"
+	models := map[string]IdempotencyModel{"memory": NewMemoryIdempotency(context.Background())}
+	ctx := &SOAJSContext{Tenant: &types.Tenant{ID: "t1"}, Controller: &ControllerContext{ServiceParams: &types.ServiceParams{
+		URLInfo: &types.URLInfo{ServiceName: "orders", OriginalPath: "/orders/orders/42"}}}}
+	reg := func(idem map[string]interface{}) *types.RegistryData {
+		value := map[string]interface{}{}
+		if idem != nil {
+			value["idempotency"] = idem
+		}
+		return &types.RegistryData{CustomRegistry: map[string]interface{}{"gateway": map[string]interface{}{"value": value}}}
+	}
+	svc := func(entry map[string]interface{}) map[string]interface{} {
+		return map[string]interface{}{"services": map[string]interface{}{"orders": entry}}
+	}
+	req := func(method, k string) *http.Request {
+		r := httptest.NewRequest(method, "/orders/orders/42", nil)
+		if k != "" {
+			r.Header.Set("Idempotency-Key", k)
+		}
+		return r
+	}
+	matched := svc(map[string]interface{}{"enabled": true, "apis": []interface{}{"POST /orders/:id"}})
+	if k, ttl, ok := idempotencyAppliesTo(reg(matched), ctx, req("POST", key), models); !ok || k != key || ttl != 60*time.Second {
+		t.Errorf("matched: %v %v %v", k, ttl, ok)
+	}
+	if _, ttl, ok := idempotencyAppliesTo(reg(svc(map[string]interface{}{"enabled": true, "ttl": 5000.0})), ctx, req("POST", key), models); !ok || ttl != 5*time.Second {
+		t.Errorf("service ttl: %v %v", ttl, ok)
+	}
+	none := []struct {
+		name   string
+		regD   *types.RegistryData
+		ctx    *SOAJSContext
+		r      *http.Request
+		models map[string]IdempotencyModel
+	}{
+		{"api not matched", reg(svc(map[string]interface{}{"enabled": true, "apis": []interface{}{"POST /other"}})), ctx, req("POST", key), models},
+		{"service not enabled", reg(svc(map[string]interface{}{"enabled": false})), ctx, req("POST", key), models},
+		{"another service", reg(map[string]interface{}{"services": map[string]interface{}{"billing": map[string]interface{}{"enabled": true}}}), ctx, req("POST", key), models},
+		{"GET", reg(svc(map[string]interface{}{"enabled": true})), ctx, req("GET", key), models},
+		{"not a UUID", reg(matched), ctx, req("POST", "not-a-uuid"), models},
+		{"not v4", reg(matched), ctx, req("POST", "3f1c2a9e-8b7d-1c6e-9a5f-1d2e3f4a5b6c"), models},
+		{"no key", reg(matched), ctx, req("POST", ""), models},
+		{"no configuration", reg(nil), ctx, req("POST", key), models},
+		{"apis not a list", reg(svc(map[string]interface{}{"enabled": true, "apis": "POST /orders/:id"})), ctx, req("POST", key), models},
+		{"a model it does not have", reg(map[string]interface{}{"model": "mongo", "services": matched["services"]}), ctx, req("POST", key), models},
+		{"no tenant", reg(matched), &SOAJSContext{Controller: ctx.Controller}, req("POST", key), models},
+	}
+	for _, c := range none {
+		if k, _, ok := idempotencyAppliesTo(c.regD, c.ctx, c.r, c.models); ok || k != "" {
+			t.Errorf("%s: %q", c.name, k)
+		}
 	}
 }
