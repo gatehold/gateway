@@ -124,6 +124,14 @@ func TestCustomRegistryGatewayFeatures(t *testing.T) {
 			t.Errorf("subjects %s kept: %v %s", subjects, ok, asJSON(out))
 		}
 	}
+	// events subjects of any value is kept: the gateway applies its rule (no known type: no events)
+	for _, subjects := range []string{`["agent"]`, `["agnet"]`, `"agent"`, `{}`, `null`} {
+		_, ok, out := readDoc(t, "custom_registry", CustomRegistry, fmtDoc(gatewayBase,
+			`"events":{"enabled":true,"sink":"log","subjects":`+subjects+`}`))
+		if !ok || dig(out, "value", "events") == nil || asJSON(dig(out, "value", "events", "subjects")) != asJSON(parse(t, subjects)) {
+			t.Errorf("events subjects %s kept: %v %s", subjects, ok, asJSON(out))
+		}
+	}
 	// events ip of any value keeps the call events: an unknown one is read as full by the gateway
 	for _, ip := range []string{`"full"`, `"truncate"`, `"none"`, `"hash"`, `5`} {
 		_, ok, out := readDoc(t, "custom_registry", CustomRegistry, fmtDoc(gatewayBase,
