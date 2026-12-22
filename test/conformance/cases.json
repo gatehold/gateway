@@ -501,7 +501,7 @@
   },
   {
     "name": "policy_allow",
-    "about": "policy check (experimental): an allowed call goes on to the service with its body",
+    "about": "policy check: an allowed call goes on to the service with its body",
     "method": "POST",
     "path": "/conform/v1/policy/allow",
     "headers": {
