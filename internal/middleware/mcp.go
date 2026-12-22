@@ -271,7 +271,7 @@ func (m *MCP) listTools(soajsCtx *SOAJSContext, config *mcpConfig) ([]*omap, map
 					set("description", "Optional UUID v4. Send the same value when retrying this exact call, so it runs once."))
 				inputSchema = inputSchema.copy().set("properties", props)
 			}
-			if mcpTakesApprovalArg(tool) && policyMarks(regData, s, strings.ToUpper(method), route) {
+			if mcpTakesApprovalArg(tool) && policyMarks(regData, s, strings.ToUpper(method), route, soajsCtx) {
 				props := asOmap(inputSchema.m["properties"])
 				if props == nil {
 					props = newOmap()

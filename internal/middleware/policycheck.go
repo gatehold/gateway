@@ -17,6 +17,11 @@ package middleware
 // included, when it has no list of apis. The match ignores case in static segments, a trailing
 // slash and repeated slashes, so a path variant the service would still route is checked too.
 //
+// subjects, globally or in a service entry (which then replaces the global one), limits the check
+// to calls by those subject types (agent, user, tenant, as subject.type). A call by another type
+// goes on without a question and without a policy mark. Missing or empty: every subject. Unknown
+// types are ignored; a list with no known type counts as empty and is reported once at error.
+//
 // The secret comes from SOAJS_GATEWAY_POLICY_SECRET, else the file named by
 // SOAJS_GATEWAY_POLICY_SECRET_FILE, never from the registry. Without one the check is off and
 // says so once at error.
@@ -204,8 +209,9 @@ func policyRouteOfEntry(api string) string {
 	return policyNormalizePath(strings.TrimSpace(api[strings.Index(api, " ")+1:]))
 }
 
-// policyMarks: the policy check marks the API of a tool (its route as declared).
-func policyMarks(regData *types.RegistryData, service, method, route string) bool {
+// policyMarks: the policy check asks for the API of a tool (its route as declared) called by
+// this caller: the API is marked and the caller's subject type is checked.
+func policyMarks(regData *types.RegistryData, service, method, route string, soajsCtx *SOAJSContext) bool {
 	config := policyConfigOf(regData)
 	if config == nil {
 		return false
@@ -214,11 +220,71 @@ func policyMarks(regData *types.RegistryData, service, method, route string) boo
 	if !ok {
 		return false
 	}
-	apis, isList := entry["apis"].([]interface{})
-	if !isList {
+	if apis, isList := entry["apis"].([]interface{}); isList && policyMatchAPI(method, route, apis) == "" {
+		return false
+	}
+	var logger *zap.Logger
+	if soajsCtx != nil {
+		logger = soajsCtx.Log
+	}
+	return policyChecksSubject(config, entry, service, soajsCtx, logger)
+}
+
+// policySubjectTypes are the subject types subjects can name.
+var policySubjectTypes = map[string]bool{"agent": true, "user": true, "tenant": true}
+
+// policySubjectsLogged: a subjects list with no known type is reported once per list.
+var policySubjectsLogged sync.Map
+
+// policySubjectsOf is the subject types the check is limited to, nil for every subject: the
+// service entry's subjects when it has the key, else the global one. Unknown types are left out;
+// a list with none known is reported once at error and counts as every subject.
+func policySubjectsOf(config, entry map[string]interface{}, service string, logger *zap.Logger) []string {
+	raw, fromEntry := entry["subjects"]
+	if !fromEntry {
+		raw = config["subjects"]
+	}
+	list, isList := raw.([]interface{})
+	if !isList || len(list) == 0 {
+		return nil
+	}
+	var known []string
+	seen := map[string]bool{}
+	for _, v := range list {
+		if t, ok := v.(string); ok && policySubjectTypes[t] && !seen[t] {
+			seen[t] = true
+			known = append(known, t)
+		}
+	}
+	if len(known) == 0 {
+		key, where := "global", "subjects"
+		if fromEntry {
+			key, where = "service_"+service, "services."+service+".subjects"
+		}
+		if _, logged := policySubjectsLogged.LoadOrStore(key, true); !logged && logger != nil {
+			logger.Error("Policy check: " + where + " has no known subject type (agent, user, tenant). The check applies to every subject.")
+		}
+		return nil
+	}
+	return known
+}
+
+// policyChecksSubject: the check applies to the caller's subject type, see policySubjectsOf.
+func policyChecksSubject(config, entry map[string]interface{}, service string, soajsCtx *SOAJSContext, logger *zap.Logger) bool {
+	subjects := policySubjectsOf(config, entry, service, logger)
+	if subjects == nil {
 		return true
 	}
-	return policyMatchAPI(method, route, apis) != ""
+	if soajsCtx == nil || soajsCtx.Tenant == nil || soajsCtx.Controller == nil {
+		return true
+	}
+	kind, _ := policySubject(soajsCtx).m["type"].(string)
+	for _, t := range subjects {
+		if t == kind {
+			return true
+		}
+	}
+	return false
 }
 
 var (
@@ -585,6 +651,10 @@ func PolicyCheck(reg registry.Registry, env string, logger *zap.Logger) Middlewa
 					next.ServeHTTP(w, r)
 					return
 				}
+			}
+			if !policyChecksSubject(config, entry, service, soajsCtx, logger) {
+				next.ServeHTTP(w, r)
+				return
 			}
 			secret := policySecret()
 			if secret == "" {
