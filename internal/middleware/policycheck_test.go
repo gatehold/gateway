@@ -271,6 +271,79 @@ func TestPolicyCheck_SubjectsParamsAndUnknownFields(t *testing.T) {
 	}
 }
 
+func TestPolicyCheck_SubjectTypes(t *testing.T) {
+	policySubjectsLogged = sync.Map{}
+	agent := map[string]interface{}{"id": "u1", "username": "agent1", "restrictedTo": map[string]interface{}{"key": "k"}}
+	user := map[string]interface{}{"id": "u2", "username": "bob"}
+	pe := newPolicyEnv(t)
+	pe.policy()["subjects"] = []interface{}{"agent"}
+
+	// agent only: a user and a tenant go on with no question and no mark, the body as sent
+	pe.user = user
+	if rec := pe.serve(policyRequest("POST", "/svc/orders", `{"a":1}`, nil)); rec.Code != 200 || pe.marks.Policy != "" {
+		t.Fatalf("user: %d %+v", rec.Code, pe.marks)
+	}
+	pe.user = nil
+	if rec := pe.serve(policyRequest("POST", "/svc/orders", `{"a":1}`, nil)); rec.Code != 200 || pe.marks.Policy != "" {
+		t.Fatalf("tenant: %d %+v", rec.Code, pe.marks)
+	}
+	if n := len(pe.check.questions()); n != 0 || pe.e.body.Load() != `{"a":1}` {
+		t.Fatalf("asked %d body %v", n, pe.e.body.Load())
+	}
+	pe.user = agent
+	if rec := pe.serve(policyRequest("POST", "/svc/orders", `{"a":1}`, nil)); rec.Code != 200 || pe.marks.Policy != "allow" {
+		t.Fatalf("agent: %d %+v", rec.Code, pe.marks)
+	}
+	if asked := pe.check.questions(); len(asked) != 1 || dig(question(t, asked[0]), "subject", "type") != "agent" {
+		t.Fatalf("agent asked %+v", asked)
+	}
+
+	// a service entry's subjects replace the global ones; an empty one means every subject
+	entry := pe.policy()["services"].(map[string]interface{})["svc"].(map[string]interface{})
+	entry["subjects"] = []interface{}{"user"}
+	pe.serve(policyRequest("POST", "/svc/orders", `{}`, nil))
+	pe.user = user
+	pe.serve(policyRequest("POST", "/svc/orders", `{}`, nil))
+	if n := len(pe.check.questions()); n != 2 {
+		t.Fatalf("service subjects: asked %d", n)
+	}
+	entry["subjects"] = []interface{}{}
+	pe.user = nil
+	pe.serve(policyRequest("POST", "/svc/orders", `{}`, nil))
+	if asked := pe.check.questions(); len(asked) != 3 || dig(question(t, asked[2]), "subject", "type") != "tenant" {
+		t.Fatalf("empty: every subject %d", len(asked))
+	}
+
+	// unknown types are ignored; none known: every subject, said once at error
+	delete(entry, "subjects")
+	pe.policy()["subjects"] = []interface{}{"robot", "agent"}
+	pe.user = user
+	pe.serve(policyRequest("POST", "/svc/orders", `{}`, nil))
+	if n := len(pe.check.questions()); n != 3 {
+		t.Fatalf("robot ignored: asked %d", n)
+	}
+	pe.policy()["subjects"] = []interface{}{"robot", 5.0}
+	pe.serve(policyRequest("POST", "/svc/orders", `{}`, nil))
+	pe.serve(policyRequest("POST", "/svc/orders", `{}`, nil))
+	if n := len(pe.check.questions()); n != 5 {
+		t.Fatalf("none known: asked %d", n)
+	}
+	if n := pe.logs.FilterMessageSnippet("has no known subject type").Len(); n != 1 {
+		t.Errorf("logged %d", n)
+	}
+}
+
+func TestPolicySubjectsOf(t *testing.T) {
+	if policySubjectsOf(map[string]interface{}{}, map[string]interface{}{}, "s", nil) != nil ||
+		policySubjectsOf(map[string]interface{}{"subjects": "agent"}, map[string]interface{}{}, "s", nil) != nil ||
+		policySubjectsOf(map[string]interface{}{"subjects": []interface{}{"user"}}, map[string]interface{}{"subjects": []interface{}{}}, "s", nil) != nil {
+		t.Error("every subject")
+	}
+	if got := policySubjectsOf(map[string]interface{}{"subjects": []interface{}{"user", "user", "tenant"}}, map[string]interface{}{}, "s", nil); strings.Join(got, ",") != "user,tenant" {
+		t.Errorf("dedup %v", got)
+	}
+}
+
 func TestPolicyCheck_NoApisNotJSONAndRedaction(t *testing.T) {
 	pe := newPolicyEnv(t)
 	pe.policy()["services"] = map[string]interface{}{"svc": map[string]interface{}{}}
@@ -652,15 +725,25 @@ func TestMCPPolicy_ListToolsArg(t *testing.T) {
 			"urac": map[string]interface{}{"apis": []interface{}{"DELETE /user/:id", "GET /users"}},
 		}},
 	}}}}
-	if !policyMarks(reg, "urac", "DELETE", "/user/:id") || !policyMarks(reg, "urac", "GET", "/users") || policyMarks(reg, "urac", "POST", "/user/:id") || policyMarks(reg, "other", "GET", "/users") {
+	if !policyMarks(reg, "urac", "DELETE", "/user/:id", nil) || !policyMarks(reg, "urac", "GET", "/users", nil) || policyMarks(reg, "urac", "POST", "/user/:id", nil) || policyMarks(reg, "other", "GET", "/users", nil) {
 		t.Error("marked tools")
 	}
 	reg.CustomRegistry["gateway"].(map[string]interface{})["value"].(map[string]interface{})["policyCheck"].(map[string]interface{})["services"] = map[string]interface{}{"urac": map[string]interface{}{}}
-	if !policyMarks(reg, "urac", "POST", "/anything") {
+	if !policyMarks(reg, "urac", "POST", "/anything", nil) {
 		t.Error("no apis: every API")
 	}
+	// subjects: only a caller the check asks for
+	pc := reg.CustomRegistry["gateway"].(map[string]interface{})["value"].(map[string]interface{})["policyCheck"].(map[string]interface{})
+	pc["subjects"] = []interface{}{"agent"}
+	tenantCtx := &SOAJSContext{Tenant: &types.Tenant{ID: "t1"}, Controller: &ControllerContext{ServiceParams: &types.ServiceParams{}}}
+	agentCtx := &SOAJSContext{Tenant: &types.Tenant{ID: "t1"}, Controller: &ControllerContext{ServiceParams: &types.ServiceParams{
+		OAuthToken: &types.AccessToken{User: map[string]interface{}{"id": "a1", "restrictedTo": map[string]interface{}{"key": "k"}}}}}}
+	if policyMarks(reg, "urac", "POST", "/anything", tenantCtx) || !policyMarks(reg, "urac", "POST", "/anything", agentCtx) {
+		t.Error("subjects")
+	}
+	delete(pc, "subjects")
 	reg.CustomRegistry["gateway"].(map[string]interface{})["value"].(map[string]interface{})["policyCheck"].(map[string]interface{})["enabled"] = false
-	if policyMarks(reg, "urac", "POST", "/anything") {
+	if policyMarks(reg, "urac", "POST", "/anything", nil) {
 		t.Error("off")
 	}
 }
