@@ -18,7 +18,7 @@ Requests counted in the current window. Node.js: mw/traffic/model/mongo.js.
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `l1` | string | yes | Strategy name, a NUL character (`\u0000`), tenant id: each strategy counts on its own. Documents written before the strategy was part of `l1` hold the tenant id alone; they are no longer matched, so counts start again once at the upgrade. |
-| `l2` | string | yes | Client IP for a strategy of `type` 1, `_ALL_` otherwise. |
+| `l2` | string | yes | For a strategy of `type` 1 the client IP, an IPv6 client by its /64 in the canonical form (`2a02:1:2:3::/64`); `_ALL_` otherwise. |
 | `firstReqTime` | date | yes | Window start. |
 | `count` | integer | yes | Requests in the window. |
 

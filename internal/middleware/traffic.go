@@ -23,7 +23,7 @@ type throttlingWindow struct {
 	Count        int
 }
 
-// trafficKey is what is throttled: the tenant (l1) and the client IP (l2).
+// trafficKey is what is throttled: the tenant (l1) and the client (l2, throttleClientKey).
 type trafficKey struct{ l1, l2 string }
 
 // counterL1 is the first level of a counter: the strategy and the tenant, so each strategy counts
@@ -175,7 +175,7 @@ func Traffic(reg registry.Registry, models map[string]ThrottlingModel, logger *z
 				retries: number(config["retries"]),
 				delay:   number(config["delay"]),
 			}
-			key := trafficKey{l1: soajsCtx.Tenant.ID, l2: getClientIP(r)}
+			key := trafficKey{l1: soajsCtx.Tenant.ID, l2: throttleClientKey(getClientIP(r))}
 			if headers, ok := checkThrottling(r.Context(), model, strategy, name, key); !ok {
 				_ = WriteStatusMsg(w, http.StatusTooManyRequests, "too many requests", headers, false)
 				return
