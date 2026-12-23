@@ -180,6 +180,61 @@ func TestGeoAllowed(t *testing.T) {
 	}
 }
 
+// Both IP families, mixed in one list: an entry of the other family does not match, an address
+// entry is compared as an address, an invalid entry matches nothing.
+func TestGeoAllowed_IPFamilies(t *testing.T) {
+	cases := []struct {
+		pattern, ip string
+		want        bool
+	}{
+		{"2a02::1", "2a02::1", true},
+		{"2A02:0:0::1", "2a02::1", true},
+		{"2a02:0000::0001", "2a02::1", true},
+		{"2a02::1", "2a02::2", false},
+		{"2a02:1:2:3::/64", "2a02:1:2:3:4:5:6:7", true},
+		{"2a02:1:2:3::/64", "2a02:1:2:4::1", false},
+		{"10.0.0.1", "10.0.0.1", true},
+		{"010.0.0.1", "10.0.0.1", false},
+		{"10.0.0.0/8", "10.1.2.3", true},
+		{"10.0.0.0/8", "2a02::1", false},
+		{"10.0.0.1", "2a02::1", false},
+		{"2a02::/16", "10.0.0.1", false},
+		{"2a02::1", "10.0.0.1", false},
+		{"::ffff:10.0.0.1", "10.0.0.1", false},
+		{"garbage", "10.0.0.1", false},
+		{"garbage/8", "2a02::1", false},
+		{"", "10.0.0.1", false},
+	}
+	for _, c := range cases {
+		if got := matchIPPattern(c.ip, c.pattern); got != c.want {
+			t.Errorf("matchIPPattern(%q, %q) = %v", c.ip, c.pattern, got)
+		}
+	}
+
+	mixed := []interface{}{"garbage", "10.0.0.0/8", "2A02:1:2:3::/64", "2001:DB8::5"}
+	geo := map[string]interface{}{"allow": mixed}
+	for ip, want := range map[string]bool{"10.1.2.3": true, "2a02:1:2:3::9": true, "2001:db8::5": true, "11.0.0.1": false, "2001:db8::6": false} {
+		if got := geoAllowed(geo, ip); got != want {
+			t.Errorf("allow %s: %v", ip, got)
+		}
+	}
+	deny := map[string]interface{}{"deny": []interface{}{"10.0.0.0/8", "2001:db8::5"}, "allow": []interface{}{"10.0.0.0/8", "2001:db8::/32"}}
+	for ip, want := range map[string]bool{"10.1.2.3": false, "2001:db8::5": false, "2001:db8::6": true, "11.0.0.1": false} {
+		if got := geoAllowed(deny, ip); got != want {
+			t.Errorf("deny first %s: %v", ip, got)
+		}
+	}
+
+	reg := &types.RegistryData{CustomRegistry: map[string]interface{}{"gateway": map[string]interface{}{"value": map[string]interface{}{
+		"mt": map[string]interface{}{"whitelist": map[string]interface{}{"ips": mixed, "acl": true, "oauth": true}},
+	}}}}
+	for ip, want := range map[string]bool{"10.1.2.3": true, "2001:db8:0::5": true, "2001:db8::6": false, "11.0.0.1": false} {
+		if skipACL, skipOAuth := CheckMTWhitelist(reg, ip); skipACL != want || skipOAuth != want {
+			t.Errorf("whitelist %s: %v %v", ip, skipACL, skipOAuth)
+		}
+	}
+}
+
 // =============================================================================
 // MT Whitelist Tests
 // =============================================================================
