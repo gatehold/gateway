@@ -48,7 +48,7 @@ func runTraffic(t *testing.T, reg *mockRegistryProxy, models map[string]Throttli
 		w.WriteHeader(299)
 	}))))
 	req := httptest.NewRequest("GET", "/"+service+path, nil)
-	req.RemoteAddr = ip + ":1000"
+	req.RemoteAddr = net.JoinHostPort(ip, "1000")
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 	return rec
