@@ -13,10 +13,10 @@ import (
 	"time"
 
 	"github.com/soajs/soajs.controller.go/internal/awareness"
-	"github.com/soajs/soajs.controller.go/internal/dataschema"
-	"github.com/soajs/soajs.controller.go/internal/lib"
 	"github.com/soajs/soajs.controller.go/internal/middleware"
-	"github.com/soajs/soajs.controller.go/internal/registry"
+	"github.com/soajs/soajs.controller.go/pkg/dataschema"
+	"github.com/soajs/soajs.controller.go/pkg/lib"
+	"github.com/soajs/soajs.controller.go/pkg/registry"
 	"github.com/soajs/soajs.controller.go/pkg/types"
 	"github.com/soajs/soajs.controller.go/pkg/version"
 	"go.uber.org/zap"

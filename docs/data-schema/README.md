@@ -62,4 +62,4 @@ SOAJS_MONGO_URI=... go run ./cmd/schemacheck -provision core_provision -oauth oa
 - `-explain` adds the field location and the schema rule that failed, never the values.
 - The connection string is read from the environment and never printed.
 
-`internal/dataschema` holds the same validation for Go tests. `TestConformanceFixture` checks the conformance fixture against these schemas.
+`pkg/dataschema` holds the same validation for Go tests. `TestConformanceFixture` checks the conformance fixture against these schemas.

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/internal/provision"
+	"github.com/soajs/soajs.controller.go/pkg/provision"
 	"github.com/soajs/soajs.controller.go/pkg/types"
 	"go.uber.org/zap"
 )

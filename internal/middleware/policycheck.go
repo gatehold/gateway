@@ -56,7 +56,7 @@ import (
 
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
-	"github.com/soajs/soajs.controller.go/internal/registry"
+	"github.com/soajs/soajs.controller.go/pkg/registry"
 	"github.com/soajs/soajs.controller.go/pkg/types"
 	"go.uber.org/zap"
 )

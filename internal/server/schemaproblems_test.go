@@ -7,7 +7,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/soajs/soajs.controller.go/internal/dataschema"
+	"github.com/soajs/soajs.controller.go/pkg/dataschema"
 )
 
 // /schemaProblems lists what the gateway found in the documents it read, by collection.

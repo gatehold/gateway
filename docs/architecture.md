@@ -39,15 +39,17 @@ The gateway is a chain of middlewares on a chi router, in the order of the Node.
 |---|---|
 | `internal/server` | The two HTTP servers, the chain, the maintenance routes. |
 | `internal/middleware` | The chain above, plus MCP (`mcp.go`, `mcpauth.go`, `swagger.go`, `ordered.go`), idempotency and cache models, the monitor. |
-| `internal/registry` | Loads and builds the registry from the environment, resources, marketplace, hosts and custom registry; `/register`; other environments' registries. |
-| `internal/provision` | Keys, packages, tenants and access tokens, cached with their `_TTL`. |
+| `pkg/registry` | Loads and builds the registry from the environment, resources, marketplace, hosts and custom registry; `/register`; other environments' registries. |
+| `pkg/provision` | Keys, packages, tenants and access tokens, cached with their `_TTL`. |
 | `internal/awareness` | Health checks, HA (Kubernetes), round-robin, self-registration and the `controllers` document. |
-| `internal/urac` | The user record, its ACL, tenant access, the access resolver, membership. |
-| `internal/dbconfig` | The profile and the database configurations. |
-| `internal/dataschema` | Validates documents against `docs/data-schema`. |
-| `internal/lib` | URL parsing, client IP, path patterns, versions. |
+| `pkg/urac` | The user record, its ACL, tenant access, the access resolver, membership. |
+| `pkg/dbconfig` | The profile and the database configurations. |
+| `pkg/dataschema` | Validates documents against `docs/data-schema`. |
+| `pkg/lib` | URL parsing, client IP, path patterns, versions. |
 | `internal/uaparser` | The device check, running ua-parser-js as Node.js does. |
-| `internal/soajserr` | The Node.js error table. |
+| `pkg/soajserr` | The Node.js error table. |
+
+The packages under `pkg/` can be imported by other Go services that read the same SOAJS data (with `pkg/logger`, `pkg/mongo`, `pkg/security`, `pkg/types` and `pkg/version`); those under `internal/` are the gateway's own.
 
 ## Stores the gateway writes
 

@@ -1,7 +1,7 @@
 package middleware
 
 import (
-	"github.com/soajs/soajs.controller.go/internal/registry"
+	"github.com/soajs/soajs.controller.go/pkg/registry"
 	"net/http"
 	"net/http/httptest"
 	"strings"

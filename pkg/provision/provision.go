@@ -12,11 +12,11 @@ import (
 	drv "go.mongodb.org/mongo-driver/mongo"
 	"go.uber.org/zap"
 
-	"github.com/soajs/soajs.controller.go/internal/dataschema"
-	"github.com/soajs/soajs.controller.go/internal/registry"
-	"github.com/soajs/soajs.controller.go/internal/soajserr"
+	"github.com/soajs/soajs.controller.go/pkg/dataschema"
 	"github.com/soajs/soajs.controller.go/pkg/mongo"
+	"github.com/soajs/soajs.controller.go/pkg/registry"
 	"github.com/soajs/soajs.controller.go/pkg/security"
+	"github.com/soajs/soajs.controller.go/pkg/soajserr"
 	"github.com/soajs/soajs.controller.go/pkg/types"
 )
 
