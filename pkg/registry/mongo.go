@@ -282,6 +282,9 @@ func (r *MongoRegistry) loadInfra(ctx context.Context, schemas map[string]*datas
 	container, _ := reg.Deployer["container"].(map[string]interface{})
 	k8s, _ := container["kubernetes"].(map[string]interface{})
 	id, _ := k8s["id"].(string)
+	if id == "" {
+		return nil // no account named: awareness uses the gateway pod's own ServiceAccount
+	}
 	oid, err := primitive.ObjectIDFromHex(id)
 	if err != nil {
 		return fmt.Errorf("deployer.container.kubernetes.id is not an ObjectId")

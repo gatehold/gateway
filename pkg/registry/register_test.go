@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -91,5 +92,24 @@ func TestParseRegisterFlag(t *testing.T) {
 		if _, ok := ParseRegisterFlag(v); ok {
 			t.Errorf("%v is not a flag", v)
 		}
+	}
+}
+
+// A kubernetes deployer without an infra id names no account: nothing to load, no error (the
+// awareness uses the pod's own ServiceAccount). An id that is not an ObjectId is still an error.
+func TestLoadInfraNoAccount(t *testing.T) {
+	r := &MongoRegistry{}
+	reg := &types.RegistryData{Deployer: map[string]interface{}{"type": "container", "selected": "container.kubernetes",
+		"container": map[string]interface{}{"kubernetes": map[string]interface{}{"namespace": "dev"}}}}
+	if err := r.loadInfra(context.Background(), nil, reg); err != nil {
+		t.Fatal(err)
+	}
+	k8s := reg.Deployer["container"].(map[string]interface{})["kubernetes"].(map[string]interface{})
+	if _, ok := k8s["configuration"]; ok {
+		t.Error("a configuration without an account")
+	}
+	k8s["id"] = "not-an-id"
+	if err := r.loadInfra(context.Background(), nil, reg); err == nil {
+		t.Error("a malformed id was taken")
 	}
 }
