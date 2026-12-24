@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/internal/dataschema"
+	"github.com/soajs/soajs.controller.go/pkg/dataschema"
 	"go.mongodb.org/mongo-driver/bson"
 	drv "go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"

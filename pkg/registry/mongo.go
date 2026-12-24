@@ -15,8 +15,8 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"go.uber.org/zap"
 
-	"github.com/soajs/soajs.controller.go/internal/dataschema"
-	"github.com/soajs/soajs.controller.go/internal/dbconfig"
+	"github.com/soajs/soajs.controller.go/pkg/dataschema"
+	"github.com/soajs/soajs.controller.go/pkg/dbconfig"
 	"github.com/soajs/soajs.controller.go/pkg/types"
 )
 

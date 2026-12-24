@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/soajs/soajs.controller.go/internal/dataschema"
-	"github.com/soajs/soajs.controller.go/internal/provision"
+	"github.com/soajs/soajs.controller.go/pkg/dataschema"
+	"github.com/soajs/soajs.controller.go/pkg/provision"
 	"github.com/soajs/soajs.controller.go/pkg/types"
 	"go.uber.org/zap"
 )
