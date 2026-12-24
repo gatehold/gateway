@@ -323,6 +323,10 @@ func TestMonitor_RecordsAndSends(t *testing.T) {
 	if !strings.HasPrefix(bodies()[0], `{"time":{"req_start":`) {
 		t.Errorf("field order: %s", bodies()[0])
 	}
+	// the client IP as httptest gives it, the status the client got
+	if doc["ip"] != "192.0.2.1" || doc["status"] != 200.0 {
+		t.Errorf("ip %v status %v", doc["ip"], doc["status"])
+	}
 
 	// without req_response the record is sent without the answer
 	e.reg.data.CustomRegistry["gateway"] = map[string]interface{}{"value": map[string]interface{}{"gotoService": map[string]interface{}{
@@ -337,6 +341,13 @@ func TestMonitor_RecordsAndSends(t *testing.T) {
 	times = doc["time"].(map[string]interface{})
 	if doc["name"] != "svc" || doc["method"] != "GET" || doc["response"] != nil || times["req_start"] == nil || times["res_end"] == nil || times["res_start"] != nil {
 		t.Errorf("without req_response: %s", bodies()[1])
+	}
+	// no key API here, so no soajsinjectobj, and without req_header no headers
+	if doc["headers"] != nil {
+		t.Errorf("without req_header: headers %v", doc["headers"])
+	}
+	if doc["ip"] != "192.0.2.1" || doc["status"] != 200.0 {
+		t.Errorf("without req_header: ip %v status %v", doc["ip"], doc["status"])
 	}
 	// a blacklisted service, or one outside the whitelist, is not monitored
 	for _, m := range []map[string]interface{}{
@@ -360,6 +371,17 @@ func TestMonitor_RecordsAndSends(t *testing.T) {
 	waitFor(t, func() bool { return len(calls()) == 3 })
 	if calls()[2].URL.Path != "/monitor/items" || !strings.HasPrefix(bodies()[2], `{"items":[`) {
 		t.Errorf("batch %s %s", calls()[2].URL.Path, bodies()[2])
+	}
+	var batch struct {
+		Items []map[string]interface{} `json:"items"`
+	}
+	if err := json.Unmarshal([]byte(bodies()[2]), &batch); err != nil || len(batch.Items) != 2 {
+		t.Fatalf("batch %s %v", bodies()[2], err)
+	}
+	for _, it := range batch.Items {
+		if it["status"] != 200.0 || it["ip"] != "192.0.2.1" {
+			t.Errorf("batch item %v", it)
+		}
 	}
 }
 
@@ -389,6 +411,10 @@ func TestMonitor_SendsOnServiceError(t *testing.T) {
 	if times := doc["time"].(map[string]interface{}); doc["name"] != "svc" || times["req_start"] == nil || times["res_end"] == nil {
 		t.Errorf("doc %s", bodies()[0])
 	}
+	// 135 is answered with 503
+	if doc["status"] != 503.0 || doc["ip"] != "192.0.2.1" {
+		t.Errorf("status %v ip %v", doc["status"], doc["ip"])
+	}
 }
 
 // uracUserWithProfile is a logged-in user whose record is the token's (loginMode oauth).
@@ -402,4 +428,50 @@ func uracUserWithProfile(t *testing.T) *urac.User {
 		t.Fatal(err)
 	}
 	return u
+}
+
+// Without req_header a record carries only soajsinjectobj, for soamonitor to read the tenant,
+// application and user from; with req_header every header.
+func TestMonitorRecord_IdentityHeader(t *testing.T) {
+	reg := &types.RegistryData{Services: map[string]*types.ServiceConfig{}}
+	params := &types.ServiceParams{URLInfo: &types.URLInfo{ServiceName: "svc", ServiceVersion: "1", FullPath: "/x", URL: "/x"}}
+	monitorOf := func(config map[string]interface{}) {
+		reg.CustomRegistry = map[string]interface{}{"gateway": map[string]interface{}{"value": map[string]interface{}{"gotoService": map[string]interface{}{"monitor": config}}}}
+	}
+	req := httptest.NewRequest("GET", "/svc/x", nil)
+	req.Header.Set("soajsinjectobj", `{"tenant":{"code":"TONE"}}`)
+	req.Header.Set("Accept", "text/plain")
+	req.Header.Set("X-Real-IP", "198.51.100.7")
+
+	monitorOf(map[string]interface{}{"req_info": true})
+	raw, _ := json.Marshal(newMonitorRecord(reg, req, params, "127.0.0.1").document())
+	var doc map[string]interface{}
+	_ = json.Unmarshal(raw, &doc)
+	if h, _ := doc["headers"].(map[string]interface{}); len(h) != 1 || h["soajsinjectobj"] != `{"tenant":{"code":"TONE"}}` {
+		t.Errorf("without req_header: %s", raw)
+	}
+	if doc["ip"] != "198.51.100.7" || doc["status"] != nil {
+		t.Errorf("ip, no status before the answer: %s", raw)
+	}
+
+	monitorOf(map[string]interface{}{"req_header": true})
+	rec := newMonitorRecord(reg, req, params, "127.0.0.1")
+	rec.setStatus(404)
+	raw, _ = json.Marshal(rec.document())
+	doc = nil
+	_ = json.Unmarshal(raw, &doc)
+	if h, _ := doc["headers"].(map[string]interface{}); h["accept"] != "text/plain" || h["soajsinjectobj"] == nil {
+		t.Errorf("with req_header: %s", raw)
+	}
+	if doc["status"] != 404.0 {
+		t.Errorf("status: %s", raw)
+	}
+
+	// no soajsinjectobj (not a key API) and no req_header: no headers
+	monitorOf(map[string]interface{}{})
+	req.Header.Del("soajsinjectobj")
+	raw, _ = json.Marshal(newMonitorRecord(reg, req, params, "127.0.0.1").document())
+	if strings.Contains(string(raw), `"headers"`) {
+		t.Errorf("no inject: %s", raw)
+	}
 }

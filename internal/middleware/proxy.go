@@ -237,6 +237,7 @@ type requestMonitor struct {
 	ended    bool
 	headers  bool
 	stream   bool
+	status   int
 	renewals int
 	cancel   context.CancelFunc
 	done     chan struct{}
@@ -252,6 +253,13 @@ func (m *requestMonitor) isEnded() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.ended
+}
+
+// statusCode is the status the client got, 0 when nothing was sent.
+func (m *requestMonitor) statusCode() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.status
 }
 
 func (m *requestMonitor) end() {
@@ -271,6 +279,10 @@ func (m *requestMonitor) respond(code int) {
 	m.ended = true
 	if !m.headers {
 		m.headers = true
+		m.status = soajserr.Get(code).Status
+		if m.status == 0 {
+			m.status = http.StatusInternalServerError
+		}
 		_ = WriteCode(m.w, code)
 		return
 	}
@@ -311,6 +323,7 @@ func (m *requestMonitor) writeHeader(status int, h http.Header) bool {
 	}
 	m.stream = streamRe.MatchString(h.Get("Content-Type"))
 	m.headers = true
+	m.status = status
 	m.w.WriteHeader(status)
 	m.last = time.Now()
 	return true
@@ -444,6 +457,7 @@ func redirect(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, re
 	}
 	send := func() {
 		if rec != nil {
+			rec.setStatus(m.statusCode())
 			mon.Send(rec, r.Header.Get("soajsinjectobj"))
 		}
 	}
