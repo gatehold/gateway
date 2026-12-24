@@ -3,6 +3,8 @@ package middleware
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -240,6 +242,33 @@ type Monitor struct {
 	reg        func() *types.RegistryData
 	logger     *zap.Logger
 	client     *http.Client
+	// singleFails rate-limits the log lines of failed single records.
+	singleFails failLimiter
+}
+
+// failLimiter lets one log line through per minute and counts the failures in between.
+type failLimiter struct {
+	mu      sync.Mutex
+	last    time.Time
+	dropped int
+	now     func() time.Time
+}
+
+// allow says whether to log now, and how many failures were not logged since the last line.
+func (l *failLimiter) allow() (bool, int) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := time.Now()
+	if l.now != nil {
+		now = l.now()
+	}
+	if !l.last.IsZero() && now.Sub(l.last) < time.Minute {
+		l.dropped++
+		return false, 0
+	}
+	n := l.dropped
+	l.last, l.dropped = now, 0
+	return true, n
 }
 
 // NewMonitor returns the sender of monitor records.
@@ -275,19 +304,46 @@ func (mo *Monitor) Send(m *monitorRecord, inject string) {
 		mo.logger.Debug("Unable to find any healthy host for service soamonitor")
 		return
 	}
-	go mo.post(uri, doc, inject)
+	go mo.sendOne(uri, doc, inject)
 }
 
-func (mo *Monitor) post(uri string, payload interface{}, inject string) {
+// sendOne posts a single record. A failure is logged at error, at most once a minute, with the
+// number of failures that were not logged since the line before.
+func (mo *Monitor) sendOne(uri string, doc object, inject string) {
+	err := mo.post(uri, doc, inject)
+	if err == nil {
+		return
+	}
+	ok, dropped := mo.singleFails.allow()
+	if !ok {
+		return
+	}
+	msg := "Unable register monitor: " + err.Error()
+	if dropped > 0 {
+		msg += " (" + strconv.Itoa(dropped) + " more failures not logged in the last minute)"
+	}
+	mo.logger.Error(msg)
+}
+
+// sendBatch posts buffered records; the buffer is already cleared, so a failure loses them.
+func (mo *Monitor) sendBatch(uri string, items []interface{}) {
+	if err := mo.post(uri, map[string]interface{}{"items": items}, ""); err != nil {
+		mo.logger.Error("Monitor buffer flush failed, " + strconv.Itoa(len(items)) + " items lost: " + err.Error())
+	}
+}
+
+// post sends a payload to soamonitor: an error when the request fails or the answer is not 2xx,
+// as the Node.js gateway's request helper rejects ("Status Code: <n>").
+func (mo *Monitor) post(uri string, payload interface{}, inject string) error {
 	raw, err := marshalNoEscape(payload)
 	if err != nil {
-		return
+		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uri, bytes.NewReader(raw))
 	if err != nil {
-		return
+		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if inject != "" {
@@ -295,10 +351,14 @@ func (mo *Monitor) post(uri string, payload interface{}, inject string) {
 	}
 	resp, err := mo.client.Do(req)
 	if err != nil {
-		mo.logger.Debug("Unable register monitor: " + err.Error())
-		return
+		return err
 	}
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))
 	resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return errors.New("Status Code: " + strconv.Itoa(resp.StatusCode))
+	}
+	return nil
 }
 
 func (mo *Monitor) buffered(doc object, limit, bufferTime int) {
@@ -346,5 +406,5 @@ func (mo *Monitor) Flush() {
 		return
 	}
 	mo.mu.Unlock()
-	go mo.post(uri, map[string]interface{}{"items": items}, "")
+	go mo.sendBatch(uri, items)
 }
