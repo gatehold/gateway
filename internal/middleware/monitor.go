@@ -28,8 +28,8 @@ var monitorTextRe = regexp.MustCompile(`(?i)application/json|text/plain`)
 // monitorRecord is the soamonitor document of a redirected request (redirectToService.js): the
 // service, version, path and method, then with req_info its port, url and host, with req_header
 // the request's headers, with req_query its query, with req_body the body of a JSON or text
-// POST, PUT, PATCH or DELETE, and with req_response the answer. A document is sent only with
-// req_response, once the answer ended or failed.
+// POST, PUT, PATCH or DELETE, and with req_response the answer. A document is sent for every
+// monitored request, once the answer ended or failed; req_response only adds the answer.
 type monitorRecord struct {
 	mu       sync.Mutex
 	config   map[string]interface{}
@@ -43,6 +43,7 @@ type monitorRecord struct {
 	respNote string
 	respOver bool
 	respOK   bool
+	status   int
 	maxBody  int
 	maxResp  int
 }
@@ -67,6 +68,10 @@ func newMonitorRecord(reg *types.RegistryData, r *http.Request, params *types.Se
 	m := &monitorRecord{config: config, maxBody: envSize("SOAJS_MAX_BODY_SIZE"), maxResp: envSize("SOAJS_MAX_RESPONSE_SIZE")}
 	m.times = object{{"req_start", time.Now().UnixMilli()}}
 	m.doc = object{{"name", name}, {"version", params.URLInfo.ServiceVersion}, {"api", params.URLInfo.FullPath}, {"method", r.Method}}
+	// the client IP as the gateway resolves it for its own checks
+	if ip := getClientIP(r); ip != "" {
+		m.doc = append(m.doc, field{"ip", ip})
+	}
 	if truthy(config["req_info"]) {
 		port := 0
 		if svc := reg.Services[name]; svc != nil {
@@ -76,6 +81,10 @@ func newMonitorRecord(reg *types.RegistryData, r *http.Request, params *types.Se
 	}
 	if truthy(config["req_header"]) {
 		m.doc = append(m.doc, field{"headers", nodeHeaders(r)})
+	} else if inject := r.Header.Get("soajsinjectobj"); inject != "" {
+		// without req_header only soajsinjectobj: soamonitor reads the tenant, application and
+		// user from it, then masks it
+		m.doc = append(m.doc, field{"headers", object{{"soajsinjectobj", inject}}})
 	}
 	if truthy(config["req_query"]) {
 		query := map[string]interface{}{}
@@ -206,6 +215,13 @@ func (m *monitorRecord) wantsBody(method string) bool {
 	return false
 }
 
+// setStatus keeps the status code the client got.
+func (m *monitorRecord) setStatus(status int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.status = status
+}
+
 func (m *monitorRecord) wantsResponse() bool {
 	return m != nil && truthy(m.config["req_response"])
 }
@@ -225,6 +241,9 @@ func (m *monitorRecord) document() object {
 		doc = append(doc, field{"response", m.resp.String()})
 	} else if m.respNote != "" {
 		doc = append(doc, field{"response", m.respNote})
+	}
+	if m.status > 0 {
+		doc = append(doc, field{"status", m.status})
 	}
 	return doc
 }
