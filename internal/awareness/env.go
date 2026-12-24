@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/internal/lib"
-	"github.com/soajs/soajs.controller.go/internal/registry"
+	"github.com/soajs/soajs.controller.go/pkg/lib"
+	"github.com/soajs/soajs.controller.go/pkg/registry"
 	"github.com/soajs/soajs.controller.go/pkg/types"
 	"go.uber.org/zap"
 )

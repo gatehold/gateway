@@ -3,8 +3,8 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/soajs/soajs.controller.go/internal/provision"
-	"github.com/soajs/soajs.controller.go/internal/registry"
+	"github.com/soajs/soajs.controller.go/pkg/provision"
+	"github.com/soajs/soajs.controller.go/pkg/registry"
 	"github.com/soajs/soajs.controller.go/pkg/types"
 )
 
