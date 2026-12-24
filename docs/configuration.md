@@ -15,7 +15,7 @@ The gateway takes its settings from three places:
 | `SOAJS_MAINTENANCE_PORT_INCREMENT` | `1001` | Maintenance port = gateway port + this, used only when the registry has no `serviceConfig.ports.controller` and `maintenanceInc`. |
 | `SOAJS_SERVICE_NAME`, `SOAJS_SERVICE_VERSION`, `SOAJS_SERVICE_GROUP` | `controller`, `1`, `Gateway` | The gateway's own service: what `/soajs/acl` and `/soajs/mcp` are checked as, and the service MCP leaves out of the tools. |
 | `SOAJS_SENSITIVE_ENVS` | `["dashboard"]` | A JSON array of environments whose tokens roam to other environments. |
-| `SOAJS_DEPLOY_HA` | | Any value: HA mode (no hosts collection, no self-registration). `kubernetes`: hosts are read from the Kubernetes API, in the namespace of the registry's `deployer.container.kubernetes.namespace`. |
+| `SOAJS_DEPLOY_HA` | | Any value: HA mode (no hosts collection, no self-registration). `kubernetes`: hosts are read from the Kubernetes API, in the namespace of the registry's `deployer.container.kubernetes.namespace`, with the infra account the deployer names, or the pod's own ServiceAccount when it names none (`get`, `list` on Services). |
 | `SOAJS_SRVIP` | the host's IPv4 | The IP the gateway registers under. |
 | `SOAJS_SRV_AUTOREGISTERHOST` | | Set to anything but `true`: register as 127.0.0.1. |
 | `SOAJS_MANUAL` | | Set: the `controllers` document is kept under the gateway's IP; otherwise under 127.0.0.1. |

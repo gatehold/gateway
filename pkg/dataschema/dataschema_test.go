@@ -1,8 +1,10 @@
 package dataschema
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -223,4 +225,33 @@ func fmtDoc(format, extra string) string {
 		out += string(format[i])
 	}
 	return out
+}
+
+// A kubernetes deployer names its infra account, or none: the gateway then uses its pod's own
+// ServiceAccount. The namespace is required either way. (Only the deployer's problems are read:
+// the document is otherwise partial.)
+func TestKubernetesDeployer(t *testing.T) {
+	c := load(t)["environment"]
+	doc := `{"_id":{"$oid":"6a0e000000000000000000e1"},"code":"DEV","domain":"d","protocol":"http","port":80,
+		"deployer":{"type":"container","selected":"container.kubernetes","container":{"kubernetes":%s}},
+		"dbs":{"config":{"prefix":""},"databases":{}},"services":{}}`
+	deployer := func(k8s string) []Problem {
+		var out []Problem
+		for _, p := range valid(t, c, fmt.Sprintf(doc, k8s)) {
+			if strings.HasPrefix(p.Instance, "/deployer") {
+				out = append(out, p)
+			}
+		}
+		return out
+	}
+	for _, k8s := range []string{`{"id":"6a0e000000000000000000f1","namespace":"dev"}`, `{"namespace":"dev"}`} {
+		if p := deployer(k8s); p != nil {
+			t.Errorf("%s: %v", k8s, p)
+		}
+	}
+	for _, k8s := range []string{`{"id":"6a0e000000000000000000f1"}`, `{"id":"not-an-id","namespace":"dev"}`, `{}`} {
+		if p := deployer(k8s); p == nil {
+			t.Errorf("%s must not validate", k8s)
+		}
+	}
 }
