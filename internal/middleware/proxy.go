@@ -443,7 +443,7 @@ func redirect(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, re
 		rec = newMonitorRecord(regData, r, params, host)
 	}
 	send := func() {
-		if rec.wantsResponse() {
+		if rec != nil {
 			mon.Send(rec, r.Header.Get("soajsinjectobj"))
 		}
 	}

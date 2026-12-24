@@ -324,17 +324,30 @@ func TestMonitor_RecordsAndSends(t *testing.T) {
 		t.Errorf("field order: %s", bodies()[0])
 	}
 
-	// without req_response nothing is sent; a blacklisted service is not monitored
+	// without req_response the record is sent without the answer
 	e.reg.data.CustomRegistry["gateway"] = map[string]interface{}{"value": map[string]interface{}{"gotoService": map[string]interface{}{
 		"monitor": map[string]interface{}{"req_info": true},
 	}}}
 	e.serve(httptest.NewRequest("GET", "/svc/x", nil))
-	e.reg.data.CustomRegistry["gateway"] = map[string]interface{}{"value": map[string]interface{}{"gotoService": map[string]interface{}{
-		"monitor": map[string]interface{}{"req_response": true, "blacklist": []interface{}{"svc"}},
-	}}}
-	e.serve(httptest.NewRequest("GET", "/svc/x", nil))
+	waitFor(t, func() bool { return len(calls()) == 2 })
+	doc = nil
+	if err := json.Unmarshal([]byte(bodies()[1]), &doc); err != nil {
+		t.Fatal(err)
+	}
+	times = doc["time"].(map[string]interface{})
+	if doc["name"] != "svc" || doc["method"] != "GET" || doc["response"] != nil || times["req_start"] == nil || times["res_end"] == nil || times["res_start"] != nil {
+		t.Errorf("without req_response: %s", bodies()[1])
+	}
+	// a blacklisted service, or one outside the whitelist, is not monitored
+	for _, m := range []map[string]interface{}{
+		{"req_response": true, "blacklist": []interface{}{"svc"}},
+		{"whitelist": []interface{}{"other"}},
+	} {
+		e.reg.data.CustomRegistry["gateway"] = map[string]interface{}{"value": map[string]interface{}{"gotoService": map[string]interface{}{"monitor": m}}}
+		e.serve(httptest.NewRequest("GET", "/svc/x", nil))
+	}
 	time.Sleep(100 * time.Millisecond)
-	if len(calls()) != 1 {
+	if len(calls()) != 2 {
 		t.Errorf("sent %d", len(calls()))
 	}
 
@@ -344,9 +357,37 @@ func TestMonitor_RecordsAndSends(t *testing.T) {
 	}}}
 	e.serve(httptest.NewRequest("GET", "/svc/x", nil))
 	e.serve(httptest.NewRequest("GET", "/svc/x", nil))
-	waitFor(t, func() bool { return len(calls()) == 2 })
-	if calls()[1].URL.Path != "/monitor/items" || !strings.HasPrefix(bodies()[1], `{"items":[`) {
-		t.Errorf("batch %s %s", calls()[1].URL.Path, bodies()[1])
+	waitFor(t, func() bool { return len(calls()) == 3 })
+	if calls()[2].URL.Path != "/monitor/items" || !strings.HasPrefix(bodies()[2], `{"items":[`) {
+		t.Errorf("batch %s %s", calls()[2].URL.Path, bodies()[2])
+	}
+}
+
+// A call to the service that fails (135) still sends its record.
+func TestMonitor_SendsOnServiceError(t *testing.T) {
+	monPort, calls, bodies := listenerServer(t)
+	e := newProxyEnv(t, nil)
+	// the service's port is closed
+	closed := httptest.NewServer(http.NotFoundHandler())
+	_, p, _ := net.SplitHostPort(closed.Listener.Addr().String())
+	closed.Close()
+	port, _ := strconv.Atoi(p)
+	e.reg.data.Services["svc"].Port = port
+	e.reg.data.Services["soamonitor"] = &types.ServiceConfig{Port: monPort}
+	e.aw.hosts["soamonitor:1"] = &types.HostInfo{Host: "127.0.0.1"}
+	e.reg.data.CustomRegistry["gateway"] = map[string]interface{}{"value": map[string]interface{}{"gotoService": map[string]interface{}{
+		"monitor": map[string]interface{}{"req_info": true},
+	}}}
+	if rec := e.serve(httptest.NewRequest("GET", "/svc/x", nil)); !strings.Contains(rec.Body.String(), "135") {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	waitFor(t, func() bool { return len(calls()) == 1 })
+	var doc map[string]interface{}
+	if err := json.Unmarshal([]byte(bodies()[0]), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if times := doc["time"].(map[string]interface{}); doc["name"] != "svc" || times["req_start"] == nil || times["res_end"] == nil {
+		t.Errorf("doc %s", bodies()[0])
 	}
 }
 

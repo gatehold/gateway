@@ -28,8 +28,8 @@ var monitorTextRe = regexp.MustCompile(`(?i)application/json|text/plain`)
 // monitorRecord is the soamonitor document of a redirected request (redirectToService.js): the
 // service, version, path and method, then with req_info its port, url and host, with req_header
 // the request's headers, with req_query its query, with req_body the body of a JSON or text
-// POST, PUT, PATCH or DELETE, and with req_response the answer. A document is sent only with
-// req_response, once the answer ended or failed.
+// POST, PUT, PATCH or DELETE, and with req_response the answer. A document is sent for every
+// monitored request, once the answer ended or failed; req_response only adds the answer.
 type monitorRecord struct {
 	mu       sync.Mutex
 	config   map[string]interface{}
