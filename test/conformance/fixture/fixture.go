@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -55,10 +56,21 @@ func Load(ctx context.Context, uri string) error {
 			return fmt.Errorf("drop %s: %w", Prefix+name, err)
 		}
 	}
+	host, port, err := hostPort(uri)
+	if err != nil {
+		return err
+	}
 	for file, name := range files {
 		collections, err := readFile(filepath.Join(dir, file))
 		if err != nil {
 			return err
+		}
+		if file == "core_provision.json" {
+			// the gateways reach the fixture's databases through its mongo clusters: on the server
+			// the fixture is loaded into, never another one on 27017
+			if err := setClusters(collections, host, port); err != nil {
+				return err
+			}
 		}
 		db := client.Database(Prefix + name)
 		if err := db.Drop(ctx); err != nil {
@@ -127,6 +139,78 @@ func checkLocal(uri string) error {
 		}
 		if h != "127.0.0.1" && h != "localhost" {
 			return fmt.Errorf("the fixture only loads into a local MongoDB, not %q", h)
+		}
+	}
+	return nil
+}
+
+// Recorded is the server the fixture's mongo clusters name in the files and the golden answers.
+const (
+	RecordedHost = "127.0.0.1"
+	RecordedPort = 27017
+)
+
+// hostPort is the first server of a mongodb:// uri (port 27017 when it names none).
+func hostPort(uri string) (string, int, error) {
+	u, err := url.Parse(uri)
+	if err != nil {
+		return "", 0, fmt.Errorf("invalid MongoDB uri")
+	}
+	first := strings.Split(u.Host, ",")[0]
+	host, port := first, RecordedPort
+	if i := strings.LastIndex(first, ":"); i != -1 {
+		host = first[:i]
+		p, err := strconv.Atoi(first[i+1:])
+		if err != nil || p <= 0 || p > 65535 {
+			return "", 0, fmt.Errorf("invalid MongoDB uri port %q", first[i+1:])
+		}
+		port = p
+	}
+	if host == "" {
+		return "", 0, fmt.Errorf("invalid MongoDB uri: no host")
+	}
+	return host, port, nil
+}
+
+// HostPort is the server the fixture is loaded into, as hostPort reads uri.
+func HostPort(uri string) (string, int, error) { return hostPort(uri) }
+
+// setClusters points every mongo cluster in resources at host:port.
+func setClusters(collections bson.D, host string, port int) error {
+	for _, c := range collections {
+		if c.Key != "resources" {
+			continue
+		}
+		docs, _ := c.Value.(bson.A)
+		for _, d := range docs {
+			res, ok := d.(bson.D)
+			if !ok || field(res, "type") != "cluster" || field(res, "category") != "mongo" {
+				continue
+			}
+			for i, f := range res {
+				if f.Key != "config" {
+					continue
+				}
+				cfg, ok := f.Value.(bson.D)
+				if !ok {
+					return fmt.Errorf("core_provision.json: a mongo cluster's config is not a document")
+				}
+				for j, g := range cfg {
+					if g.Key == "servers" {
+						cfg[j].Value = bson.A{bson.D{{Key: "host", Value: host}, {Key: "port", Value: int32(port)}}}
+					}
+				}
+				res[i].Value = cfg
+			}
+		}
+	}
+	return nil
+}
+
+func field(d bson.D, key string) any {
+	for _, f := range d {
+		if f.Key == key {
+			return f.Value
 		}
 	}
 	return nil
