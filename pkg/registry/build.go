@@ -2,11 +2,11 @@ package registry
 
 import (
 	"fmt"
-	"github.com/soajs/soajs.controller.go/internal/dataschema"
+	"github.com/soajs/soajs.controller.go/pkg/dataschema"
 	"strings"
 
-	"github.com/soajs/soajs.controller.go/internal/dbconfig"
-	"github.com/soajs/soajs.controller.go/internal/lib"
+	"github.com/soajs/soajs.controller.go/pkg/dbconfig"
+	"github.com/soajs/soajs.controller.go/pkg/lib"
 	"github.com/soajs/soajs.controller.go/pkg/types"
 )
 

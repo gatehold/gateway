@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/internal/dataschema"
-	"github.com/soajs/soajs.controller.go/internal/urac"
+	"github.com/soajs/soajs.controller.go/pkg/dataschema"
 	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/soajs/soajs.controller.go/pkg/urac"
 	"go.mongodb.org/mongo-driver/bson"
 	drv "go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"

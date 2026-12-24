@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/soajs/soajs.controller.go/internal/config"
-	"github.com/soajs/soajs.controller.go/internal/urac"
 	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/soajs/soajs.controller.go/pkg/urac"
 	"go.uber.org/zap"
 )
 

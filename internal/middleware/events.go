@@ -10,7 +10,7 @@ import (
 
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"github.com/soajs/soajs.controller.go/internal/events"
-	"github.com/soajs/soajs.controller.go/internal/registry"
+	"github.com/soajs/soajs.controller.go/pkg/registry"
 	"github.com/soajs/soajs.controller.go/pkg/types"
 	drv "go.mongodb.org/mongo-driver/mongo"
 	"go.uber.org/zap"
