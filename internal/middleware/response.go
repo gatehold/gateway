@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/internal/soajserr"
+	"github.com/soajs/soajs.controller.go/pkg/soajserr"
 )
 
 // ResponseWriter wraps http.ResponseWriter with additional functionality

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soajs/soajs.controller.go/internal/dbconfig"
+	"github.com/soajs/soajs.controller.go/pkg/dbconfig"
 	"github.com/soajs/soajs.controller.go/pkg/types"
 )
 

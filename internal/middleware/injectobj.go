@@ -10,9 +10,9 @@ import (
 	"unicode/utf16"
 
 	"github.com/soajs/soajs.controller.go/internal/awareness"
-	"github.com/soajs/soajs.controller.go/internal/registry"
-	"github.com/soajs/soajs.controller.go/internal/urac"
+	"github.com/soajs/soajs.controller.go/pkg/registry"
 	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/soajs/soajs.controller.go/pkg/urac"
 )
 
 // defaultMaxInjectSize is the soajsinjectobj size limit without SOAJS_MAX_INJECT_HEADER_SIZE.
