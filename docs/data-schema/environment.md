@@ -22,7 +22,7 @@ One document per environment. It holds the gateway's registry: its ports, oauth,
 | `deployer` | object | yes | one of the two shapes below | How services are deployed. |
 | `deployer.type` | string | yes | `container` \| `manual` | |
 | `deployer.selected` | string | yes | `container.kubernetes` with type `container`, `manual` with type `manual` | |
-| `deployer.container.kubernetes.id` | string | for kubernetes | 24-hex `_id` of an [infra](infra.md) document | The cluster account. |
+| `deployer.container.kubernetes.id` | string | | 24-hex `_id` of an [infra](infra.md) document | The cluster account. Without it, the gateway uses its own pod's ServiceAccount, at the API of the cluster it runs in (Go only: Node.js needs an account). |
 | `deployer.container.kubernetes.namespace` | string | for kubernetes | | Namespace of the environment's services. |
 | `deployer.manual.nodes` | string | | | Not used by the gateway. |
 | `dbs.config.prefix` | string | yes | may be `""` | Prefix of every database of the environment. |

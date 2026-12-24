@@ -28,6 +28,9 @@ type KubeConfig struct {
 	URL       string
 	Token     string
 	Namespace string
+	// InCluster is the gateway pod's own ServiceAccount, at the API of the cluster it runs in:
+	// the deployer names no account.
+	InCluster bool
 	// Insecure skips the server certificate check.
 	Insecure bool
 	CAData   []byte
@@ -46,14 +49,30 @@ type KubeConnect func(cfg KubeConfig) (KubeClient, error)
 
 // connectKube connects with the account's token and TLS settings.
 func connectKube(cfg KubeConfig) (KubeClient, error) {
-	cs, err := kubernetes.NewForConfig(restConfig(cfg))
+	rc, err := restConfig(cfg)
+	if err != nil {
+		return nil, err
+	}
+	cs, err := kubernetes.NewForConfig(rc)
 	if err != nil {
 		return nil, err
 	}
 	return clientset{cs}, nil
 }
 
-func restConfig(cfg KubeConfig) *rest.Config {
+// inClusterConfig is client-go's: the API from KUBERNETES_SERVICE_HOST and _PORT, the pod's token
+// file (read again as the kubelet rotates it) and the cluster CA, verified.
+var inClusterConfig = rest.InClusterConfig
+
+func restConfig(cfg KubeConfig) (*rest.Config, error) {
+	if cfg.InCluster {
+		rc, err := inClusterConfig()
+		if err != nil {
+			return nil, fmt.Errorf("the deployer names no cluster account, and the pod's own is not available: %w", err)
+		}
+		rc.Timeout = kubeTimeout
+		return rc, nil
+	}
 	return &rest.Config{
 		Host:        cfg.URL,
 		BearerToken: cfg.Token,
@@ -64,7 +83,7 @@ func restConfig(cfg KubeConfig) *rest.Config {
 			KeyData:  cfg.KeyData,
 		},
 		Timeout: kubeTimeout,
-	}
+	}, nil
 }
 
 type clientset struct{ kubernetes.Interface }
@@ -89,7 +108,8 @@ func NewKubeClient(cs kubernetes.Interface) KubeClient { return clientset{cs} }
 // the registry loaded. Without configuration.ca, the API is at protocol://url:port and, as Node.js
 // does, the server certificate is not verified. With it, ca.requestOptions are the client's
 // request options: the API at baseUrl, verified against its ca unless strictSSL is false, with
-// its client certificate, and its auth.bearer token, else the account's token.
+// its client certificate, and its auth.bearer token, else the account's token. A deployer that
+// names no account (no id) gets the gateway pod's own ServiceAccount (Node.js needs an account).
 func kubeConfig(reg *types.RegistryData) (KubeConfig, error) {
 	if reg == nil || reg.Deployer["type"] != "container" || reg.Deployer["selected"] != "container.kubernetes" {
 		return KubeConfig{}, errors.New("Unable to find healthy configuration in registry")
@@ -98,6 +118,12 @@ func kubeConfig(reg *types.RegistryData) (KubeConfig, error) {
 	k8s, _ := container["kubernetes"].(map[string]interface{})
 	conf, _ := k8s["configuration"].(map[string]interface{})
 	namespace, _ := k8s["namespace"].(string)
+	if id, _ := k8s["id"].(string); id == "" {
+		if namespace == "" {
+			return KubeConfig{}, errors.New("Configuration requires namespace")
+		}
+		return KubeConfig{Namespace: namespace, InCluster: true}, nil
+	}
 	url, _ := conf["url"].(string)
 	token, _ := conf["token"].(string)
 	if url == "" || token == "" || namespace == "" {

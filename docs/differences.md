@@ -29,6 +29,7 @@ Go reads only the latest data schema ([data-schema](data-schema/README.md)). A d
 
 ## Awareness
 
+- **HA account:** a `container.kubernetes` deployer without an infra `id` uses the gateway pod's own ServiceAccount (client-go in-cluster config: the API from `KUBERNETES_SERVICE_HOST`, the pod's token file, re-read as the kubelet rotates it, and the cluster CA, verified). Node.js needs an infra account with a token. The ServiceAccount needs `get` and `list` on Services in the namespace.
 - **HA namespace:** a deployer without a namespace gives no host; Node.js gives the host name without a namespace. (Go reads only the current deployer shape; see Not ported.)
 - **Stopping `controllers` document:** written with `daemons: {}`; Node.js leaves `daemons` out.
 
