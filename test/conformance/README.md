@@ -15,7 +15,7 @@ The Go gateway must answer as the Node.js gateway (`soajs.controller`) does, byt
 
 ## Run
 
-A local MongoDB on `127.0.0.1:27017` is needed, or set `MONGO_URI`. Ports 24000, 25000, 26000, 27000, 24100, 25100, 24200, 25200, 24400 and 25400 must be free.
+A local MongoDB on `127.0.0.1:27017` is needed, or set `MONGO_URI` to another local one. The fixture's mongo clusters are loaded pointing at that server, and answers that name it are compared (and recorded) as `127.0.0.1:27017`, so a run never reads or writes another MongoDB. Ports 24000, 25000, 26000, 27000, 24100, 25100, 24200, 25200, 24400 and 25400 must be free.
 
 ```bash
 test/conformance/run.sh go
