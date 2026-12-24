@@ -28,6 +28,7 @@ import (
 	"reflect"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -35,6 +36,8 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
+
+	"github.com/soajs/soajs.controller.go/test/conformance/fixture"
 )
 
 var record = flag.Bool("record", false, "write golden/ from the running gateway (Node.js only)")
@@ -309,7 +312,7 @@ func send(client *http.Client, base string, c Case) (Answer, error) {
 	if err != nil {
 		return Answer{}, err
 	}
-	a := Answer{Status: resp.StatusCode, Header: map[string]string{}, Body: string(raw)}
+	a := Answer{Status: resp.StatusCode, Header: map[string]string{}, Body: recordedServer(string(raw))}
 	for _, h := range headerNames(c) {
 		if v := resp.Header.Values(h); len(v) > 0 {
 			a.Header[http.CanonicalHeaderKey(h)] = strings.Join(v, ", ")
@@ -409,6 +412,18 @@ func drop(v interface{}, keys []string) interface{} {
 		}
 	}
 	return v
+}
+
+// recordedServer writes the fixture's recorded mongo server (127.0.0.1:27017) where an answer
+// names the server the fixture was loaded into (CONFORMANCE_MONGO_URI), so a run on another port
+// compares, and records, the same answers.
+func recordedServer(body string) string {
+	host, port, err := fixture.HostPort(os.Getenv("CONFORMANCE_MONGO_URI"))
+	if err != nil || (host == fixture.RecordedHost && port == fixture.RecordedPort) {
+		return body
+	}
+	re := regexp.MustCompile(`("host"\s*:\s*)"` + regexp.QuoteMeta(host) + `"(\s*,\s*"port"\s*:\s*)` + strconv.Itoa(port) + `\b`)
+	return re.ReplaceAllString(body, fmt.Sprintf(`${1}"%s"${2}%d`, fixture.RecordedHost, fixture.RecordedPort))
 }
 
 // serviceVersion is the version of the gateway in a maintenance answer's service block.
