@@ -71,7 +71,7 @@ Every block is optional.
 | `maintenanceMode.status`, `message`, `retryAfter` | integer, string, integer | | 503, `Maintenance mode is on, come back soon` | |
 | `gotoService.renewReqMonitorOff` | boolean | | | Turns off the request-timeout renewal. |
 | `gotoService.monitor.blacklist`, `whitelist` | string[] | | service names; whitelist wins | Requests reported to soamonitor. |
-| `gotoService.monitor.req_info`, `req_header`, `req_query`, `req_body`, `req_response` | boolean | | | What is reported. |
+| `gotoService.monitor.req_info`, `req_header`, `req_query`, `req_body`, `req_response` | boolean | | | What a record adds. With `monitor` set, every request to a monitored service sends a record (service, version, route, method, `time.req_start` and `time.res_end`); `req_response` only adds the answer and `time.res_start`. Until 4.4.42 a record was sent only with `req_response`, so environments with `monitor` set and `req_response` off start sending records. |
 | `gotoService.monitor.buffer.time`, `limit` | integer | | ms, count | Batch reports. |
 | `mt.whitelist.ips` | string[] | yes | CIDR | IP whitelist. |
 | `mt.whitelist.acl`, `oauth` | boolean | | | Skip the ACL or oauth check for whitelisted IPs. |
