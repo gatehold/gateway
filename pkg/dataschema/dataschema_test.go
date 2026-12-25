@@ -312,3 +312,74 @@ func TestChangeRecordFields(t *testing.T) {
 		}
 	}
 }
+
+// ref, the reference the service that writes tenants may add to each key and ext key, is listed
+// in the tenants schema: a tenant whose keys and ext keys carry it, well formed or not, reads with
+// no findings, and no key or ext key is left out for it.
+func TestKeyRefFields(t *testing.T) {
+	dir := filepath.Join(DefaultDir(), "..", "..", "test", "conformance", "fixture")
+	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
+	if len(files) == 0 {
+		t.Skip("no conformance fixture in this tree")
+	}
+	c := load(t)["tenants"]
+	read := 0
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var collections map[string][]map[string]interface{}
+		if err := bson.UnmarshalExtJSON(raw, false, &collections); err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		for i, doc := range collections["tenants"] {
+			if b, _ := bson.Marshal(doc); brokenFixture["tenants/"+DocumentID(b)] != nil {
+				continue
+			}
+			for _, value := range []interface{}{"made-up-ref", 7} {
+				keys, exts := 0, 0
+				apps, _ := doc["applications"].(bson.A)
+				for _, a := range apps {
+					ks, _ := a.(map[string]interface{})["keys"].(bson.A)
+					for _, k := range ks {
+						key := k.(map[string]interface{})
+						key["ref"] = value
+						keys++
+						es, _ := key["extKeys"].(bson.A)
+						for _, e := range es {
+							e.(map[string]interface{})["ref"] = value
+							exts++
+						}
+					}
+				}
+				b, err := bson.Marshal(doc)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var out map[string]interface{}
+				res := c.Read(b, Tenants, &out)
+				if !res.OK || len(res.Findings) != 0 {
+					t.Errorf("tenants[%d] with ref %v: ok %v, findings %+v", i, value, res.OK, res.Findings)
+				}
+				gotKeys, gotExts := 0, 0
+				outApps, _ := out["applications"].([]interface{})
+				for _, a := range outApps {
+					ks, _ := a.(map[string]interface{})["keys"].([]interface{})
+					for _, k := range ks {
+						gotKeys++
+						es, _ := k.(map[string]interface{})["extKeys"].([]interface{})
+						gotExts += len(es)
+					}
+				}
+				if gotKeys != keys || gotExts != exts {
+					t.Errorf("tenants[%d] with ref %v: %d of %d keys, %d of %d ext keys read", i, value, gotKeys, keys, gotExts, exts)
+				}
+			}
+			read++
+		}
+	}
+	if read == 0 {
+		t.Fatal("no fixture tenant read")
+	}
+}
