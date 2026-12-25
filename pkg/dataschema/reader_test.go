@@ -114,12 +114,72 @@ func TestTenantUnknownFieldsAndReadings(t *testing.T) {
 	}
 }
 
-func TestTenantApplicationACLIsOldShape(t *testing.T) {
-	doc := fmt.Sprintf(tenantBase, goodExtKey, `,{"appId":{"$oid":"6a0e000000000000000000a8"},"product":"P","package":"P_D","_TTL":1,"acl":{"svc":{}},"keys":[]}`)
-	findings, ok, out := readDoc(t, "tenants", Tenants, doc)
-	if !ok || len(out["applications"].([]interface{})) != 1 || !has(findings, "/applications/1", OldShape) {
-		t.Errorf("an application with its own ACL is left out as an old shape: %v %+v", ok, findings)
+// An application's own ACL is read in both of the shapes Node.js reads; whatever cannot be read
+// in it leaves out the application, never the override alone (the package's ACL would apply).
+func TestTenantApplicationACL(t *testing.T) {
+	app := func(acl string) string {
+		return fmt.Sprintf(tenantBase, goodExtKey, `,{"appId":{"$oid":"6a0e000000000000000000a8"},"product":"P","package":"P_D","_TTL":1,`+acl+`"keys":[]}`)
 	}
+	kept := func(name, acl string) ([]Finding, map[string]interface{}) {
+		t.Helper()
+		findings, ok, out := readDoc(t, "tenants", Tenants, app(acl))
+		if !ok || len(out["applications"].([]interface{})) != 2 {
+			t.Fatalf("%s: the application is kept: %v %+v", name, ok, findings)
+		}
+		return findings, out
+	}
+	dropped := func(name, acl string) {
+		t.Helper()
+		findings, ok, out := readDoc(t, "tenants", Tenants, app(acl))
+		if !ok || len(out["applications"].([]interface{})) != 1 || !has(findings, "/applications/1", OldShape) {
+			t.Errorf("%s: the application is left out: %v %+v", name, ok, findings)
+		}
+	}
+
+	_, out := kept("by environment", `"acl":{"dev":{"svc":{"1":{"access":true,"get":{"apis":{"/a":{"access":true}}}}}},"stg":{}},`)
+	if dig(out, "applications", 1, "acl", "dev", "svc", "1", "get", "apis", "/a", "access") != true {
+		t.Errorf("by environment: %s", asJSON(out))
+	}
+	_, out = kept("every environment", `"acl":{"svc":{"1":{"access":true},"1x2":{"access":false}}},`)
+	if dig(out, "applications", 1, "acl", "svc", "1x2") == nil {
+		t.Errorf("every environment: %s", asJSON(out))
+	}
+	findings, out := kept("Node.js readings", `"acl":{"dev":{"svc":{"1":{"get":{"apis":{"/a":{}}},"post":null,"apisPermission":"open"}}}},`)
+	v := dig(out, "applications", 1, "acl", "dev", "svc", "1").(map[string]interface{})
+	if v["access"] != false || v["post"] != nil || v["apisPermission"] != nil || dig(v, "get", "apis", "/a", "access") != false ||
+		!has(findings, "/applications/1/acl/dev/svc/1/access", ReadAsNode) {
+		t.Errorf("readings: %s %+v", asJSON(v), findings)
+	}
+	findings, out = kept("restricted API rule", `"acl":{"dev":{"svc":{"1":{"access":true,"apisPermission":"restricted","get":{"apis":{"/a":{"access":["g"]},"/b":{"access":true}}}}}}},`)
+	if dig(out, "applications", 1, "acl", "dev", "svc", "1", "get", "apis", "/a") != nil || dig(out, "applications", 1, "acl", "dev", "svc", "1", "get", "apis", "/b") == nil {
+		t.Errorf("under a restricted version only the API rule is left out (refused): %s %+v", asJSON(out), findings)
+	}
+	for _, acl := range []string{`"acl":null,`, `"acl":false,`, `"acl":"x",`} {
+		findings, out := kept(acl, acl)
+		if _, has := out["applications"].([]interface{})[1].(map[string]interface{})["acl"]; has || !hasAction(findings, ReadAsNode) {
+			t.Errorf("%s is no override: %s %+v", acl, asJSON(out), findings)
+		}
+	}
+	if findings, _ := kept("acl_all_env", `"acl_all_env":{"svc":{}},`); !has(findings, "/applications/1/acl_all_env", IgnoredField) {
+		t.Errorf("a stored acl_all_env is not read by Node.js: %+v", findings)
+	}
+
+	dropped("a list", `"acl":[],`)
+	dropped("an entry that is not an object", `"acl":{"dev":true},`)
+	dropped("a service without versions", `"acl":{"svc":{"access":true,"apis":{}}},`)
+	dropped("a service without versions, by environment", `"acl":{"dev":{"svc":{"apis":{}}}},`)
+	dropped("version-level apis", `"acl":{"dev":{"svc":{"1":{"access":true,"apis":{}}}}},`)
+	dropped("version access as groups", `"acl":{"svc":{"1":{"access":["g"]}}},`)
+	dropped("API access as groups, not restricted", `"acl":{"dev":{"svc":{"1":{"access":true,"get":{"apis":{"/a":{"access":["g"]}}}}}}},`)
+}
+
+func hasAction(findings []Finding, action Action) bool {
+	for _, f := range findings {
+		if f.Action == action {
+			return true
+		}
+	}
+	return false
 }
 
 func TestTenantSkippedOnlyForIdentity(t *testing.T) {

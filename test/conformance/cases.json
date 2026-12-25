@@ -1856,5 +1856,90 @@
       "key": "$KEY_DEFAULT",
       "access_token": "$TOKEN_VALID"
     }
+  },
+  {
+    "name": "app_acl_narrow_unlisted",
+    "about": "an application ACL overrides its package's: an API the package lists and the application does not is refused",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_APP_NARROW",
+      "access_token": "$TOKEN_VALID"
+    }
+  },
+  {
+    "name": "app_acl_narrow_needs_token",
+    "about": "the application ACL makes an API the package leaves public need a token",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_APP_NARROW"
+    }
+  },
+  {
+    "name": "app_acl_narrow_listed",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_APP_NARROW",
+      "access_token": "$TOKEN_VALID"
+    }
+  },
+  {
+    "name": "app_acl_wide",
+    "about": "an application ACL grants a service its package does not, at the application's latest version (2, provision_ACL: the inject object carries both ACLs)",
+    "method": "GET",
+    "path": "/conform/private/hello",
+    "headers": {
+      "key": "$KEY_APP_WIDE",
+      "access_token": "$TOKEN_VALID"
+    }
+  },
+  {
+    "name": "app_acl_wide_package_version",
+    "about": "a version only the package side could give answers 154",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_APP_WIDE",
+      "access_token": "$TOKEN_VALID"
+    }
+  },
+  {
+    "name": "app_acl_all_env",
+    "about": "an application ACL for every environment: not restricted, an API the package's restricted version leaves out passes",
+    "method": "GET",
+    "path": "/conform/v1/restricted/api",
+    "headers": {
+      "key": "$KEY_APP_ALLENV",
+      "access_token": "$TOKEN_VALID"
+    }
+  },
+  {
+    "name": "soajs_acl_app_narrow",
+    "method": "GET",
+    "path": "/soajs/acl",
+    "headers": {
+      "key": "$KEY_APP_NARROW",
+      "access_token": "$TOKEN_VALID"
+    }
+  },
+  {
+    "name": "soajs_acl_app_wide",
+    "method": "GET",
+    "path": "/soajs/acl",
+    "headers": {
+      "key": "$KEY_APP_WIDE",
+      "access_token": "$TOKEN_VALID"
+    }
+  },
+  {
+    "name": "soajs_acl_app_all_env",
+    "method": "GET",
+    "path": "/soajs/acl",
+    "headers": {
+      "key": "$KEY_APP_ALLENV",
+      "access_token": "$TOKEN_VALID"
+    }
   }
 ]

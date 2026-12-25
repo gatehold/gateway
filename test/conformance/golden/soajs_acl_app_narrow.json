@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"acl\":{\"conform\":{\"1\":{\"access\":true,\"apisPermission\":\"restricted\",\"get\":{\"apis\":{\"/public/hello\":{\"access\":true,\"group\":\"Hello\"}}}}}},\"finalACL\":{\"conform\":{\"version\":\"1\",\"get\":[\"/public/hello\"]}},\"packages\":[\"CONF_DEFAULT\"],\"urac\":{\"_id\":\"6a0e000000000000000000ab\"},\"tenant\":{\"id\":\"6a0e00000000000000000001\",\"name\":\"Conformance tenant\",\"code\":\"CONF\",\"type\":\"product\"}}"
+}

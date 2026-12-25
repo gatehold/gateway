@@ -14,7 +14,7 @@ Go reads every document in this order:
 
 | Collection | Left out, smallest first | The document is skipped when |
 |---|---|---|
-| `tenants` | an extKey, then a key, then an application; a field the gateway does not use (`name`, `description`, `profile`, `tenant`, an extKey's `label`) on its own | its `_id`, `code` or `type` cannot be read |
+| `tenants` | an extKey, then a key, then an application (anything unreadable in an application's own `acl` leaves out the application; under an `apisPermission: "restricted"` version an API rule alone, as for products); a field the gateway does not use (`name`, `description`, `profile`, `tenant`, an extKey's `label`) on its own | its `_id`, `code` or `type` cannot be read |
 | `products` | under an `apisPermission: "restricted"` version, the API rule (that API is then refused, 159); anything else in a service's ACL leaves out `acl.<env>.<service>` for the package (154); an unreadable environment ACL or package is left out (refused) | its `_id` or `code` cannot be read, or `packages` is not a list |
 | `marketplace` | an older version | its `_id`, `name`, `type`, `configuration.port` or `versions` cannot be read, or its **latest** version cannot be read (130): calls without a version never go to an older version, which may have other code and ACL |
 | `custom_registry` `gateway` | one feature (`events`, `mcp`, `lastSeen`, …); in `traffic`, one leaf (`model`, `throttling`), and one ip2ban address; in `maintenanceMode`, a field other than `on` | its `_id`, `name`, `created` or `value` cannot be read |
@@ -48,6 +48,8 @@ A package that could not be read is cached for a minute (`UnreadableTTL`), so a 
 
 | Collection | Field | Read as | Node.js |
 |---|---|---|---|
+| `tenants` | `applications[].acl`: not an object (`null`, `false`, a string) | no override: the package's ACL applies | soajs.core.modules soajs.core/provision/mongo.js:335-350 |
+| `tenants` | `applications[].acl_all_env` as stored | ignored: Node.js makes it from `acl` | soajs.core.modules soajs.core/provision/mongo.js:335 |
 | `tenants` | `extKeys[].device`, `geo`: `{}` or missing | no restriction, as `null` | mw/mt/utils.js:416-427, 446-490 |
 | `tenants` | `extKeys[].expDate`: missing | never expires | soajs.core.modules soajs.provision/index.js:56 |
 | `tenants` | `locked` | `!!locked` | soajs.core.modules soajs.core/provision/mongo.js:310 |
@@ -87,7 +89,7 @@ A package that could not be read is cached for a minute (`UnreadableTTL`), so a 
 
 | Collection | Shape | Left out | Node.js reads it at |
 |---|---|---|---|
-| `tenants` | an application's `acl` or `acl_all_env` | the application | mw/keyACL/index.js:26-29 |
+| `tenants` | in an application's own `acl`: a list, an entry that is not an object, or any of the `products` shapes below in one of its service ACLs | the application, never the override alone (the package's ACL, which may be wider, would apply) | mw/keyACL/index.js:26-44 |
 | `products` | `access`, `apis`, `apisRegExp` or `apisPermission` directly under a service (no versions) | the service ACL | mw/keyACL/index.js:34-44 |
 | `products` | `apis` or `apisRegExp` at the version level | the service ACL | mw/keyACL/index.js:97 |
 | `products` | `apisPermission` or `apisRegExp` at the method level | the service ACL | mw/keyACL/index.js:85-92 |
