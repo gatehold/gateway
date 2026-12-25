@@ -661,6 +661,12 @@
               "v": "/private/item/:id",
               "m": "patch",
               "group": "Item"
+            },
+            {
+              "l": "Item tag",
+              "v": "/private/item/:id/\\:tag",
+              "m": "get",
+              "group": "Item"
             }
           ],
           "maintenance": {
@@ -933,6 +939,10 @@
                       "/policy/:case": {
                         "access": true,
                         "group": "Policy"
+                      },
+                      "/private/item/:id/\\:tag": {
+                        "access": true,
+                        "group": "Item"
                       }
                     }
                   },
