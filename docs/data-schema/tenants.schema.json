@@ -139,10 +139,7 @@
             "type": "integer"
           },
           "acl": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object"
-            }
+            "type": "object"
           },
           "keys": {
             "type": "array",

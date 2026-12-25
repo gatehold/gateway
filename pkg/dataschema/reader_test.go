@@ -164,8 +164,18 @@ func TestTenantApplicationACL(t *testing.T) {
 		t.Errorf("a stored acl_all_env is not read by Node.js: %+v", findings)
 	}
 
+	for _, falsy := range []string{"null", "false", "0", `""`} {
+		_, out := kept("a falsy service entry "+falsy, `"acl":{"dev":{"svc":`+falsy+`,"other":{"1":{"access":true}}},"stg":`+falsy+`},`)
+		if dig(out, "applications", 1, "acl", "dev", "other") == nil {
+			t.Errorf("a falsy service entry is no override, the rest is read: %s", asJSON(out))
+		}
+	}
+
 	dropped("a list", `"acl":[],`)
 	dropped("an entry that is not an object", `"acl":{"dev":true},`)
+	dropped("a service entry by environment that is a string", `"acl":{"dev":{"svc":"x"}},`)
+	dropped("a service entry by environment that is a number", `"acl":{"dev":{"svc":1,"other":{"1":{"access":true}}}},`)
+	dropped("a service entry for every environment that is a string", `"acl":{"svc":"x"},`)
 	dropped("a service without versions", `"acl":{"svc":{"access":true,"apis":{}}},`)
 	dropped("a service without versions, by environment", `"acl":{"dev":{"svc":{"apis":{}}}},`)
 	dropped("version-level apis", `"acl":{"dev":{"svc":{"1":{"access":true,"apis":{}}}}},`)
