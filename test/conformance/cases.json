@@ -1836,5 +1836,25 @@
     "headers": {
       "key": "$KEY_DEFAULT"
     }
+  },
+  {
+    "name": "acl_escaped_colon_match",
+    "about": "an ACL route with \\: (a literal colon) matches the path with the colon",
+    "method": "GET",
+    "path": "/conform/v1/private/item/42/:tag",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "access_token": "$TOKEN_VALID"
+    }
+  },
+  {
+    "name": "acl_escaped_colon_no_match",
+    "about": "\\: is not a parameter: a path with another segment there is not that route",
+    "method": "GET",
+    "path": "/conform/v1/private/item/42/tag",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "access_token": "$TOKEN_VALID"
+    }
   }
 ]
