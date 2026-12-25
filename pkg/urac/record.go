@@ -14,9 +14,9 @@ import (
 	"time"
 
 	"github.com/dlclark/regexp2/v2"
-	"github.com/soajs/soajs.controller.go/pkg/dataschema"
-	"github.com/soajs/soajs.controller.go/pkg/dbconfig"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/dataschema"
+	"github.com/gatehold/gateway/pkg/dbconfig"
+	"github.com/gatehold/gateway/pkg/types"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	drv "go.mongodb.org/mongo-driver/mongo"

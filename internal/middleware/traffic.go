@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/pkg/dataschema"
-	"github.com/soajs/soajs.controller.go/pkg/registry"
+	"github.com/gatehold/gateway/pkg/dataschema"
+	"github.com/gatehold/gateway/pkg/registry"
 	"go.mongodb.org/mongo-driver/bson"
 	drv "go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"

@@ -23,7 +23,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"go.mongodb.org/mongo-driver/mongo/readpref"
 
-	"github.com/soajs/soajs.controller.go/pkg/dataschema"
+	"github.com/gatehold/gateway/pkg/dataschema"
 )
 
 func main() {

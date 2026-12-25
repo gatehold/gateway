@@ -1,6 +1,6 @@
 package urac
 
-import "github.com/soajs/soajs.controller.go/pkg/types"
+import "github.com/gatehold/gateway/pkg/types"
 
 // ACL is the user's ACL, merged from the packages its groups allow: acl for the gateway's
 // environment and acl_all_env by environment (mw/mt/lib.js mergeACLArray).

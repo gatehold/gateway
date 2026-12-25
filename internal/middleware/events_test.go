@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gatehold/gateway/internal/events"
+	"github.com/gatehold/gateway/pkg/lib"
+	"github.com/gatehold/gateway/pkg/types"
 	chimw "github.com/go-chi/chi/v5/middleware"
-	"github.com/soajs/soajs.controller.go/internal/events"
-	"github.com/soajs/soajs.controller.go/pkg/lib"
-	"github.com/soajs/soajs.controller.go/pkg/types"
 	drv "go.mongodb.org/mongo-driver/mongo"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"

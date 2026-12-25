@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/soajs/soajs.controller.go/pkg/lib"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/lib"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 // KeyACL builds the final ACL of the request from its application's or package's ACL, as the

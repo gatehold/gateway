@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soajs/soajs.controller.go/pkg/dbconfig"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/dbconfig"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 func filterTestRegistry() *types.RegistryData {

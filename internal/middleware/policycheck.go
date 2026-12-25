@@ -54,10 +54,10 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/gatehold/gateway/pkg/registry"
+	"github.com/gatehold/gateway/pkg/types"
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
-	"github.com/soajs/soajs.controller.go/pkg/registry"
-	"github.com/soajs/soajs.controller.go/pkg/types"
 	"go.uber.org/zap"
 )
 

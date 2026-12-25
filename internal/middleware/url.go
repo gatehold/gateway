@@ -5,9 +5,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/soajs/soajs.controller.go/pkg/lib"
-	"github.com/soajs/soajs.controller.go/pkg/registry"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/lib"
+	"github.com/gatehold/gateway/pkg/registry"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 // URL parses the service, version and path of the request, as the Node.js url middleware does

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/soajs/soajs.controller.go/pkg/registry"
+	"github.com/gatehold/gateway/pkg/registry"
 )
 
 // CORS answers as the Node.js cors middleware does (mw/cors/index.js), from the registry's

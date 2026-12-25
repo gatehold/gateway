@@ -21,7 +21,7 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v5"
 	"go.mongodb.org/mongo-driver/bson"
 
-	schemas "github.com/soajs/soajs.controller.go/docs/data-schema"
+	schemas "github.com/gatehold/gateway/docs/data-schema"
 )
 
 // Database kinds a collection lives in.

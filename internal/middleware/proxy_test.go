@@ -3,7 +3,7 @@ package middleware
 import (
 	"encoding/json"
 	"errors"
-	"github.com/soajs/soajs.controller.go/pkg/registry"
+	"github.com/gatehold/gateway/pkg/registry"
 	"io"
 	"net"
 	"net/http"
@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/internal/awareness"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/internal/awareness"
+	"github.com/gatehold/gateway/pkg/types"
 	"go.uber.org/zap"
 )
 

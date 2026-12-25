@@ -11,8 +11,8 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"go.uber.org/zap"
 
-	"github.com/soajs/soajs.controller.go/pkg/dataschema"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/dataschema"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 // an access token with its expires (and, when given, its env and user) replaced (test values)
