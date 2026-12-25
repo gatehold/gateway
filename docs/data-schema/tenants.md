@@ -38,12 +38,14 @@ Tenants, their applications and keys, and their oauth settings.
 | `applications[]._TTL` | integer (ms) | yes | | How long the gateway caches a key. |
 | `applications[].acl` | object | | by environment, `{<env>: {<service>: {<version>: …}}}`, or one ACL for every environment, `{<service>: {<version>: …}}`; each service ACL in the shape of a package's | The application's own ACL. For the gateway's environment it is `acl.<env>` when that entry is there and is not itself a service ACL without versions, else the whole `acl` (soajs.core provision getKeyFromDb). It overrides the package's per service in the key ACL: a service it lists is read from it alone (narrower or wider), any other from the package (mw/keyACL/index.js:26-33). On `/soajs/acl` and `/soajs/mcp` it replaces the package's ACL whole, `{}` included (lib/acl.js:38-41). With `provision_ACL`, injected as `application.acl`, and the stored `acl` as `application.acl_all_env`. |
 | `applications[].keys[].key` | string | yes | 32 hex characters | Internal key (inside the extKey). |
+| `applications[].keys[].ref` | any | | a string the writing service generates | A stable reference to the key, so it can be named without its value. Not used by the gateway; any value is accepted. |
 | `applications[].keys[].config.<env>` | object | yes (map may be empty) | lowercase env code | The key's configuration in that environment, keyed by service. Injected as `key.config`. |
 | `….config.<env>.commonFields` | object | | | Merged into every service's config. |
 | `….config.<env>.gateway.networkPackages.<network>.<product>` | object | | `default`, `users.<package>` | Package override for a network. |
 | `….config.<env>.gateway.validateTokenAccount.email`, `phone` | boolean | | | Refuses a token whose email or phone no longer matches the user (146). |
 | `….config.<env>.gateway.throttling.<service>` | object or array | | as in custom_registry `traffic.throttling` | Tenant-level strategy. Wins over the custom registry. |
 | `applications[].keys[].extKeys[].extKey` | string | yes | hex | The external key clients send. |
+| `….extKeys[].ref` | any | | a string the writing service generates | A stable reference to the ext key, as for the key. Not used by the gateway; any value is accepted. |
 | `….extKeys[].env` | string | yes | uppercase env code | Only valid in that environment (144). |
 | `….extKeys[].expDate` | integer (ms) \| null | | `null` or missing: never expires | |
 | `….extKeys[].device` | object \| null | | `null` or `{}`: no restriction; otherwise `allow` and/or `deny` | Device restriction (156). |
