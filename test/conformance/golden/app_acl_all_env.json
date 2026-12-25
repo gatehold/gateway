@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"data\":{\"inject\":{\"application\":{\"appId\":\"6a0e0000000000000000aa03\",\"package\":\"CONF_DEFAULT\",\"product\":\"CONF\"},\"device\":\"Go-http-client/1.1\",\"geo\":{\"ip\":\"127.0.0.1\"},\"key\":{\"config\":{\"conform\":{}},\"eKey\":\"5bbf311a30f4acaec52b7472be854cc9f7b88807e2c358e2e74b5dbb78aef3d39252fb33dcace1390abb6ad207af4598d054d2bef73ed161966c24101705342a1c11f0d005ce78b753ab15a521a5173a8a580a8dcc1ecd8410157c9d353fba3e\",\"iKey\":\"ad1e2f3a4b5c6d7e8f90a1b2c3d4e5f6\"},\"package\":{},\"param\":{\"urac_ACL\":true,\"urac_Profile\":true},\"tenant\":{\"code\":\"CONF\",\"id\":\"6a0e00000000000000000001\",\"locked\":false,\"name\":\"Conformance tenant\",\"profile\":{},\"type\":\"product\"},\"urac\":{\"_id\":\"6a0e000000000000000000ab\",\"acl\":null,\"acl_AllEnv\":null,\"firstName\":\"\",\"groups\":[\"owner\"],\"lastName\":\"\",\"tenant\":{\"code\":\"CONF\",\"id\":\"6a0e00000000000000000001\"},\"username\":\"conformance\"}},\"method\":\"GET\",\"path\":\"/restricted/api\",\"query\":\"\"},\"result\":true}"
+}
