@@ -194,3 +194,49 @@ func TestPackageEntries(t *testing.T) {
 		t.Error("a code limits the packages taken")
 	}
 }
+
+// An application's acl is read for the gateway's environment as soajs.core provision getKeyFromDb
+// reads it: acl[env] unless it is itself a service's ACL without versions, else the whole acl.
+func TestAppACL(t *testing.T) {
+	svc := map[string]interface{}{"1": map[string]interface{}{"access": true}}
+	byEnv := map[string]interface{}{"dev": map[string]interface{}{"svc": svc}, "stg": map[string]interface{}{}}
+	if acl, all := appACL(byEnv, "dev"); acl["svc"] == nil || all["stg"] == nil {
+		t.Errorf("by environment: %v %v", acl, all)
+	}
+	if acl, _ := appACL(byEnv, "stg"); acl == nil || len(acl) != 0 {
+		t.Errorf("an empty environment ACL is the environment's: %v", acl)
+	}
+	if acl, all := appACL(byEnv, "prod"); acl["dev"] == nil || all["dev"] == nil {
+		t.Errorf("no entry for the environment: the whole acl: %v", acl)
+	}
+	whole := map[string]interface{}{"dev": map[string]interface{}{"access": true}, "svc": svc}
+	if acl, _ := appACL(whole, "dev"); acl["svc"] == nil {
+		t.Errorf("an entry with access is a service's ACL, so the whole acl applies: %v", acl)
+	}
+	if acl, all := appACL(nil, "dev"); acl != nil || all != nil {
+		t.Error("no acl, no override")
+	}
+}
+
+// A key carries its application's ACL for the environment, a copy on every call.
+func TestKeyDataApplicationACL(t *testing.T) {
+	d := tenantFixture(t, "null")
+	d.Applications[0].ACL = map[string]interface{}{"dev": map[string]interface{}{"svc": map[string]interface{}{"1": map[string]interface{}{"access": true}}}}
+	p := newTestProvision()
+	now := time.Now().UnixMilli()
+	p.ingestTenant(d, now)
+	k := keyData(p.keys["k1"], "e1", now)
+	if k.Application.ACL["svc"] == nil || k.Application.ACLAllEnv["dev"] == nil {
+		t.Fatalf("the application ACL for dev, and as stored: %+v", k.Application)
+	}
+	delete(k.Application.ACL, "svc")
+	delete(k.Application.ACLAllEnv, "dev")
+	if again := keyData(p.keys["k1"], "e1", now); again.Application.ACL["svc"] == nil || again.Application.ACLAllEnv["dev"] == nil {
+		t.Error("each call returns a new value (S7)")
+	}
+	plain := newTestProvision()
+	plain.ingestTenant(tenantFixture(t, "null"), now)
+	if k := keyData(plain.keys["k1"], "e1", now); k.Application.ACL != nil || k.Application.ACLAllEnv != nil {
+		t.Error("no acl, no override")
+	}
+}

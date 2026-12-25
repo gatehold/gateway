@@ -123,15 +123,23 @@ func (c *Custom) Check() {
 	targets := c.targets
 	c.mu.Unlock()
 
+	// the hosts are checked at once, and their results recorded in the targets' order: a host
+	// listed under two versions keeps the last one's stat, as Node.js's callbacks, which come back
+	// in the order the checks were made, leave it; recorded as they finished, it would change from
+	// one round to the next
+	ok := make([]bool, len(targets))
 	var wg sync.WaitGroup
-	for _, t := range targets {
+	for i, t := range targets {
 		wg.Add(1)
-		go func(t target) {
+		go func(i int, t target) {
 			defer wg.Done()
-			c.record(reg, t, c.checkTarget(reg, t))
-		}(t)
+			ok[i] = c.checkTarget(reg, t)
+		}(i, t)
 	}
 	wg.Wait()
+	for i, t := range targets {
+		c.record(reg, t, ok[i])
+	}
 }
 
 // rebuild lists the hosts to check after the registry was loaded. Healthy hosts are kept, the

@@ -9,8 +9,8 @@ import (
 	"github.com/soajs/soajs.controller.go/pkg/types"
 )
 
-// KeyACL builds the final ACL of the request from its package ACL, as the Node.js keyACL
-// middleware does (mw/keyACL/index.js): the requested service version, or the latest the package
+// KeyACL builds the final ACL of the request from its application's or package's ACL, as the
+// Node.js keyACL middleware does (mw/keyACL/index.js): the requested service version, or the latest the package
 // grants, which becomes the request's version; a requested version the package does not have
 // answers 154. A service the package does not grant has no final ACL; mt refuses it.
 func KeyACL() Middleware {
@@ -26,7 +26,12 @@ func KeyACL() Middleware {
 				next.ServeHTTP(w, r)
 				return
 			}
-			serviceACL, _ := params.Package.ACL[params.URLInfo.ServiceName].(map[string]interface{})
+			// the application's own ACL first, then the package's, per service
+			// (mw/keyACL/index.js:26-33)
+			serviceACL, _ := soajsCtx.Key.Application.ACL[params.URLInfo.ServiceName].(map[string]interface{})
+			if serviceACL == nil {
+				serviceACL, _ = params.Package.ACL[params.URLInfo.ServiceName].(map[string]interface{})
+			}
 			if serviceACL == nil {
 				next.ServeHTTP(w, r)
 				return

@@ -10,7 +10,7 @@ The Go gateway answers as soajs.controller 4.3.30 does, and the [conformance har
 | Endpoint-type services (`src.url(s)`, a key's `config.url`, apibuilder) | #7 |
 | `/proxy/redirect`, the old name of `/soajs/proxy`; `/proxySocket/*` on the maintenance port | #7, #17 |
 | `/register` by GET, and `?name=` on `/getRegistry` (`?serviceName=`) | #16 |
-| Older data shapes: application ACLs, flat `apis`/`apisRegExp`, ACLs without a version, `access` as a list of groups (157, 160), `dbs.clusters`, `custom` inside the environment, the old deployer, hosts without `version`, per-tenant urac databases (`masterDB` only), `maintenance.port.value` | #5-#8, #11, #20 |
+| Older data shapes: flat `apis`/`apisRegExp`, ACLs without a version, `access` as a list of groups (157, 160), `dbs.clusters`, `custom` inside the environment, the old deployer, hosts without `version`, per-tenant urac databases (`masterDB` only), `maintenance.port.value` | #5-#8, #11, #20 |
 
 Go reads only the latest data schema ([data-schema](data-schema/README.md)). A document that does not match it is read as Node.js reads it where Node.js gives the value a meaning; otherwise the smallest broken piece is left out, toward refusal, and old shapes are left out, never converted ([imperfect-data](data-schema/imperfect-data.md)). Node.js reads whatever is there.
 
@@ -29,6 +29,7 @@ Go reads only the latest data schema ([data-schema](data-schema/README.md)). A d
 
 ## Awareness
 
+- **HA account:** a `container.kubernetes` deployer without an infra `id` uses the gateway pod's own ServiceAccount (client-go in-cluster config: the API from `KUBERNETES_SERVICE_HOST`, the pod's token file, re-read as the kubelet rotates it, and the cluster CA, verified). Node.js needs an infra account with a token. The ServiceAccount needs `get` and `list` on Services in the namespace.
 - **HA namespace:** a deployer without a namespace gives no host; Node.js gives the host name without a namespace. (Go reads only the current deployer shape; see Not ported.)
 - **Stopping `controllers` document:** written with `daemons: {}`; Node.js leaves `daemons` out.
 

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes/fake"
+	"k8s.io/client-go/rest"
 	k8stesting "k8s.io/client-go/testing"
 )
 
@@ -288,7 +290,10 @@ func TestHAConfiguration(t *testing.T) {
 	if err != nil || cfg.URL != "https://k8s.local:6443" || !cfg.Insecure || cfg.CAData != nil || cfg.Token != "t" {
 		t.Errorf("%+v %v", cfg, err)
 	}
-	rc := restConfig(cfg)
+	rc, err := restConfig(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !rc.TLSClientConfig.Insecure || rc.BearerToken != "t" {
 		t.Errorf("rest config %+v", rc.TLSClientConfig)
 	}
@@ -309,7 +314,9 @@ func TestHAConfiguration(t *testing.T) {
 		string(cfg.CertData) != "CERT" || string(cfg.KeyData) != "KEY" {
 		t.Errorf("%+v %v", cfg, err)
 	}
-	rc = restConfig(cfg)
+	if rc, err = restConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
 	if rc.TLSClientConfig.Insecure || string(rc.TLSClientConfig.CAData) != string(cfg.CAData) || rc.Host != "https://api.cluster:443" {
 		t.Errorf("rest config %+v", rc.TLSClientConfig)
 	}
@@ -327,6 +334,65 @@ func TestHAConfiguration(t *testing.T) {
 
 	if _, err := kubeConfig(&types.RegistryData{Deployer: map[string]interface{}{"type": "manual", "selected": "manual"}}); err == nil {
 		t.Error("a manual deployer has no cluster")
+	}
+}
+
+// TestHAInCluster: a deployer that names no account gets the gateway pod's own ServiceAccount,
+// through client-go's in-cluster config, which verifies the cluster CA.
+func TestHAInCluster(t *testing.T) {
+	noAccount := func(namespace string) *types.RegistryData {
+		reg := haRegistry(namespace)
+		k8s := reg.Deployer["container"].(map[string]interface{})["kubernetes"].(map[string]interface{})
+		delete(k8s, "id")
+		delete(k8s, "configuration")
+		return reg
+	}
+	cfg, err := kubeConfig(noAccount("soajs"))
+	if err != nil || !cfg.InCluster || cfg.Namespace != "soajs" || cfg.Token != "" || cfg.URL != "" || cfg.Insecure {
+		t.Fatalf("%+v %v", cfg, err)
+	}
+	if _, err := kubeConfig(noAccount("")); err == nil {
+		t.Error("no account and no namespace")
+	}
+	// an account named but not loaded (missing or invalid infra record) is still an error, not
+	// the pod's account
+	reg := haRegistry("soajs")
+	delete(reg.Deployer["container"].(map[string]interface{})["kubernetes"].(map[string]interface{}), "configuration")
+	if cfg, err := kubeConfig(reg); err == nil || cfg.InCluster {
+		t.Errorf("a named account without its configuration: %+v %v", cfg, err)
+	}
+
+	saved := inClusterConfig
+	t.Cleanup(func() { inClusterConfig = saved })
+	inClusterConfig = func() (*rest.Config, error) {
+		return &rest.Config{Host: "https://10.96.0.1:443", BearerTokenFile: "/var/run/secrets/kubernetes.io/serviceaccount/token",
+			TLSClientConfig: rest.TLSClientConfig{CAFile: "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"}}, nil
+	}
+	rc, err := restConfig(cfg)
+	if err != nil || rc.Host != "https://10.96.0.1:443" || rc.BearerTokenFile == "" || rc.BearerToken != "" ||
+		rc.TLSClientConfig.Insecure || rc.TLSClientConfig.CAFile == "" || rc.Timeout != kubeTimeout {
+		t.Errorf("rest config %+v %v", rc, err)
+	}
+	inClusterConfig = func() (*rest.Config, error) { return nil, rest.ErrNotInCluster }
+	if _, err := restConfig(cfg); err == nil || !strings.Contains(err.Error(), "names no cluster account") {
+		t.Errorf("outside a pod: %v", err)
+	}
+	if _, err := connectKube(cfg); err == nil {
+		t.Error("connect outside a pod")
+	}
+
+	// the awareness asks the cluster with it
+	t.Setenv("SOAJS_DEPLOY_HA", "kubernetes")
+	cs := fake.NewSimpleClientset(k8sService("urac", "3", "service", "10.0.0.3"))
+	var connected KubeConfig
+	h := NewHA(&testRegistry{data: noAccount("soajs")}, Gateway{Name: "controller", Version: "1"}, zap.NewNop(),
+		func(cfg KubeConfig) (KubeClient, error) { connected = cfg; return NewKubeClient(cs), nil })
+	h.Rebuild()
+	if !connected.InCluster || connected.Namespace != "soajs" {
+		t.Errorf("connected with %+v", connected)
+	}
+	if got, err := h.GetHost("urac", "3"); err != nil || got.Host != "10.0.0.3" {
+		t.Errorf("host: %+v %v", got, err)
 	}
 }
 
@@ -551,5 +617,30 @@ func TestHAAPICalls(t *testing.T) {
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("API calls:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// A host listed under two versions keeps the stat of the last one checked in order, whichever
+// answers first (Node.js leaves the last one: its checks come back in the order they were made).
+func TestCustomStatsInTargetOrder(t *testing.T) {
+	var n atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if n.Add(1)%2 == 0 {
+			time.Sleep(15 * time.Millisecond)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	host, portS, _ := net.SplitHostPort(srv.Listener.Addr().String())
+	port, _ := strconv.Atoi(portS)
+	reg := &testRegistry{}
+	reg.data = regWith(map[string]*types.ServiceConfig{
+		"s": {Port: port, Hosts: hosts("2", map[string][]string{"1": {host}, "2": {host}})},
+	}, 0)
+	c := NewCustom(reg, Gateway{Name: "controller", Version: "1"}, zap.NewNop())
+	for i := 0; i < 20; i++ {
+		c.Check()
+		if s := c.Stats()["services"]["s"][host]; s == nil || s.Version != "2" || !s.Healthy {
+			t.Fatalf("round %d: %+v", i, s)
+		}
 	}
 }

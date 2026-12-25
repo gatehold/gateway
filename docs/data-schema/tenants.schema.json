@@ -138,6 +138,9 @@
           "_TTL": {
             "type": "integer"
           },
+          "acl": {
+            "type": "object"
+          },
           "keys": {
             "type": "array",
             "items": {
@@ -146,6 +149,9 @@
                 "key": {
                   "type": "string",
                   "pattern": "^[0-9a-f]{32}$"
+                },
+                "ref": {
+                  "description": "A stable reference to the key, written by the service that writes tenants so the key can be named without its value (in paths and audit records). Not used by the gateway; any value is accepted."
                 },
                 "config": {
                   "type": "object",
@@ -233,6 +239,9 @@
                         "type": "string",
                         "pattern": "^[0-9a-f]+$"
                       },
+                      "ref": {
+                        "description": "A stable reference to the ext key, written by the service that writes tenants so the ext key can be named without its value (in paths and audit records). Not used by the gateway; any value is accepted."
+                      },
                       "env": {
                         "type": "string",
                         "pattern": "^[A-Z0-9]+$"
@@ -306,6 +315,12 @@
           "keys"
         ]
       }
+    },
+    "createdBy": {
+      "description": "Who created the record, as the writing service records it: an object with credential (string), requestId (string) and at (date). Not used by the gateway; any value is accepted."
+    },
+    "modifiedBy": {
+      "description": "Who last changed the record, as the writing service records it: an object with credential (string), requestId (string) and at (date). Not used by the gateway; any value is accepted."
     }
   },
   "additionalProperties": false,

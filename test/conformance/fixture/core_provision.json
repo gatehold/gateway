@@ -661,6 +661,82 @@
               "v": "/private/item/:id",
               "m": "patch",
               "group": "Item"
+            },
+            {
+              "l": "Item tag",
+              "v": "/private/item/:id/\\:tag",
+              "m": "get",
+              "group": "Item"
+            }
+          ],
+          "maintenance": {
+            "commands": [],
+            "port": {
+              "type": "maintenance"
+            },
+            "readiness": "/heartbeat"
+          }
+        },
+        {
+          "version": "2",
+          "extKeyRequired": true,
+          "oauth": true,
+          "urac": true,
+          "urac_Profile": true,
+          "urac_ACL": true,
+          "urac_Config": true,
+          "urac_GroupConfig": true,
+          "tenant_Profile": true,
+          "provision_ACL": true,
+          "interConnect": [],
+          "apis": [
+            {
+              "l": "Public hello",
+              "v": "/public/hello",
+              "m": "get",
+              "group": "Hello"
+            },
+            {
+              "l": "Private hello",
+              "v": "/private/hello",
+              "m": "get",
+              "group": "Hello"
+            },
+            {
+              "l": "Update item",
+              "v": "/private/item/:id",
+              "m": "put",
+              "group": "Item"
+            },
+            {
+              "l": "Not provisioned",
+              "v": "/restricted/api",
+              "m": "get",
+              "group": "Hello"
+            },
+            {
+              "l": "Add item",
+              "v": "/private/item",
+              "m": "post",
+              "group": "Item"
+            },
+            {
+              "l": "Delete item",
+              "v": "/private/item/:id",
+              "m": "delete",
+              "group": "Item"
+            },
+            {
+              "l": "Patch item",
+              "v": "/private/item/:id",
+              "m": "patch",
+              "group": "Item"
+            },
+            {
+              "l": "Item tag",
+              "v": "/private/item/:id/\\:tag",
+              "m": "get",
+              "group": "Item"
             }
           ],
           "maintenance": {
@@ -850,6 +926,17 @@
     },
     {
       "_id": {
+        "$oid": "6a0e000000000000000000ce"
+      },
+      "env": "dev",
+      "name": "conform",
+      "ip": "127.0.0.1",
+      "hostname": "conformance",
+      "version": "2",
+      "port": 24100
+    },
+    {
+      "_id": {
         "$oid": "6a0e000000000000000000ca"
       },
       "env": "dev",
@@ -933,6 +1020,10 @@
                       "/policy/:case": {
                         "access": true,
                         "group": "Policy"
+                      },
+                      "/private/item/:id/\\:tag": {
+                        "access": true,
+                        "group": "Item"
                       }
                     }
                   },
@@ -1302,6 +1393,127 @@
                   "extKey": "5bbf311a30f4acaec52b7472be854cc95259156275114822ad91615d02d2760947f606f0000f7253607e4e33904ca3b83f6f77de03e310b91c80560ba80dd8dd623e129efcf0892b36ab66f32795fd06ab9121ca5d2674be1494591a2ae3f4f3",
                   "env": "DEV",
                   "label": "conformance no services",
+                  "device": null,
+                  "geo": null,
+                  "expDate": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "appId": {
+            "$oid": "6a0e0000000000000000aa01"
+          },
+          "product": "CONF",
+          "package": "CONF_DEFAULT",
+          "description": "Application ACL narrower than its package, by environment",
+          "_TTL": 21600000,
+          "acl": {
+            "dev": {
+              "conform": {
+                "1": {
+                  "access": true,
+                  "apisPermission": "restricted",
+                  "get": {
+                    "apis": {
+                      "/public/hello": {
+                        "access": true,
+                        "group": "Hello"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "keys": [
+            {
+              "key": "8d1e2f3a4b5c6d7e8f90a1b2c3d4e5f6",
+              "config": {
+                "dev": {
+                  "conform": {}
+                }
+              },
+              "extKeys": [
+                {
+                  "extKey": "5bbf311a30f4acaec52b7472be854cc9b0601ab0e8b96daf23231abd5d3fc10129cfff0cd18908d9407622336f23af01de58ef7756e1af50f340a5fb8716d55187dd70f350ac99307b2d88e260b9d3cb440a18d9ef947465006de2777a38951b",
+                  "env": "DEV",
+                  "label": "conformance application acl narrow",
+                  "device": null,
+                  "geo": null,
+                  "expDate": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "appId": {
+            "$oid": "6a0e0000000000000000aa02"
+          },
+          "product": "CONF",
+          "package": "CONF_NOSVC",
+          "description": "Application ACL granting what its package does not",
+          "_TTL": 21600000,
+          "acl": {
+            "dev": {
+              "conform": {
+                "2": {
+                  "access": true
+                }
+              }
+            }
+          },
+          "keys": [
+            {
+              "key": "9d1e2f3a4b5c6d7e8f90a1b2c3d4e5f6",
+              "config": {
+                "dev": {
+                  "conform": {}
+                }
+              },
+              "extKeys": [
+                {
+                  "extKey": "5bbf311a30f4acaec52b7472be854cc96fd2f0ee20e9a7e835c32596a451785e2fd857a92682305c02090b11ba20900f0a69b41678813bd90195d01d74cd0834cdc1fd61918385e351ccafea35268508bbe374b9f4f31f3dfd4f25a9d1a0a7c0",
+                  "env": "DEV",
+                  "label": "conformance application acl wide",
+                  "device": null,
+                  "geo": null,
+                  "expDate": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "appId": {
+            "$oid": "6a0e0000000000000000aa03"
+          },
+          "product": "CONF",
+          "package": "CONF_DEFAULT",
+          "description": "Application ACL for every environment",
+          "_TTL": 21600000,
+          "acl": {
+            "conform": {
+              "1": {
+                "access": true
+              }
+            }
+          },
+          "keys": [
+            {
+              "key": "ad1e2f3a4b5c6d7e8f90a1b2c3d4e5f6",
+              "config": {
+                "dev": {
+                  "conform": {}
+                }
+              },
+              "extKeys": [
+                {
+                  "extKey": "5bbf311a30f4acaec52b7472be854cc9f7b88807e2c358e2e74b5dbb78aef3d39252fb33dcace1390abb6ad207af4598d054d2bef73ed161966c24101705342a1c11f0d005ce78b753ab15a521a5173a8a580a8dcc1ecd8410157c9d353fba3e",
+                  "env": "DEV",
+                  "label": "conformance application acl all environments",
                   "device": null,
                   "geo": null,
                   "expDate": null

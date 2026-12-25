@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"data\":{\"inject\":{\"application\":{\"acl\":{\"conform\":{\"2\":{\"access\":true}}},\"acl_all_env\":{\"dev\":{\"conform\":{\"2\":{\"access\":true}}}},\"appId\":\"6a0e0000000000000000aa02\",\"package\":\"CONF_NOSVC\",\"product\":\"CONF\"},\"device\":\"Go-http-client/1.1\",\"geo\":{\"ip\":\"127.0.0.1\"},\"key\":{\"config\":{\"conform\":{}},\"eKey\":\"5bbf311a30f4acaec52b7472be854cc96fd2f0ee20e9a7e835c32596a451785e2fd857a92682305c02090b11ba20900f0a69b41678813bd90195d01d74cd0834cdc1fd61918385e351ccafea35268508bbe374b9f4f31f3dfd4f25a9d1a0a7c0\",\"iKey\":\"9d1e2f3a4b5c6d7e8f90a1b2c3d4e5f6\"},\"package\":{\"acl\":{},\"acl_all_env\":{\"dev\":{}}},\"param\":{\"urac_ACL\":true,\"urac_Profile\":true},\"tenant\":{\"code\":\"CONF\",\"id\":\"6a0e00000000000000000001\",\"locked\":false,\"name\":\"Conformance tenant\",\"profile\":{},\"type\":\"product\"},\"urac\":{\"_id\":\"6a0e000000000000000000ab\",\"acl\":null,\"acl_AllEnv\":null,\"firstName\":\"\",\"groups\":[\"owner\"],\"lastName\":\"\",\"tenant\":{\"code\":\"CONF\",\"id\":\"6a0e00000000000000000001\"},\"username\":\"conformance\"}},\"method\":\"GET\",\"path\":\"/private/hello\",\"query\":\"\"},\"result\":true}"
+}

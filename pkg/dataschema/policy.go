@@ -1,6 +1,7 @@
 package dataschema
 
 import (
+	"regexp"
 	"sort"
 	"strconv"
 )
@@ -92,16 +93,88 @@ func prepareTenant(r *Reading) {
 			readTTL(r, p("applications", strconv.Itoa(i), "_TTL"))
 		}
 		for _, i := range indexesDesc(list) {
-			app, _ := list[i].(map[string]interface{})
-			for _, old := range []string{"acl", "acl_all_env"} {
-				if _, has := app[old]; has {
-					// an application ACL overrides the package's (mw/keyACL/index.js:26-29)
-					r.Drop(p("applications", strconv.Itoa(i)), "soajs.controller mw/keyACL/index.js:26-29 (application "+old+")", OldShape)
-					break
+			prepareAppACL(r, p("applications", strconv.Itoa(i)))
+		}
+	}
+}
+
+// versionKey is a sanitized service version, as an ACL stores it: "1", "1x2".
+var versionKey = regexp.MustCompile(`^[0-9]+(x[0-9]+)*$`)
+
+// prepareAppACL reads an application's own ACL (applications[].acl), which overrides the
+// package's per service (mw/keyACL/index.js:26-33). It is kept in either of the shapes Node.js
+// reads (soajs.core.modules soajs.core/provision/mongo.js:335-350): by environment
+// ({env: {service: {version: …}}}) or one ACL for every environment ({service: {version: …}}).
+// Which applies is the gateway's environment's to say (provision), so both are checked here:
+// an entry whose keys are all versions is a service, any other an environment.
+//
+// An override is never dropped on its own: the package's ACL, which may be wider, would then
+// apply. Whatever cannot be read in it leaves out the application, as before it was read.
+func prepareAppACL(r *Reading, appPath []string) {
+	v, _ := r.Get(appPath...)
+	app, _ := v.(map[string]interface{})
+	raw, has := app["acl"]
+	if !has {
+		return
+	}
+	aclPath := with(appPath, "acl")
+	const ref = "soajs.core.modules soajs.core/provision/mongo.js:337, 347-350 (an acl that is not an object is no override)"
+	switch acl := raw.(type) {
+	case map[string]interface{}:
+		for _, k := range keysOf(acl) {
+			entry, isMap := acl[k].(map[string]interface{})
+			if !isMap {
+				if !Truthy(acl[k]) {
+					// a falsy service entry is no override: the package's ACL applies, as Go's
+					// keyACL reads it (mw/keyACL/index.js:26-33)
+					continue
+				}
+				r.Drop(appPath, "soajs.controller mw/keyACL/index.js:26-33 (application acl."+k+" is not an object)", OldShape)
+				return
+			}
+			if isServiceACL(entry) {
+				if !prepareServiceACL(r, with(aclPath, k), appPath) {
+					return
+				}
+				continue
+			}
+			for _, svc := range keysOf(entry) {
+				if _, isMap := entry[svc].(map[string]interface{}); !isMap && Truthy(entry[svc]) {
+					// truthy, it stops the fallback to the package's ACL in Node.js; Go's keyACL
+					// would fall back, maybe to a wider ACL
+					r.Drop(appPath, "soajs.controller mw/keyACL/index.js:26-33 (application acl."+k+"."+svc+" is not an object)", OldShape)
+					return
+				}
+				if !prepareServiceACL(r, with(aclPath, k, svc), appPath) {
+					return
 				}
 			}
 		}
+	case []interface{}:
+		r.Drop(appPath, "soajs.controller mw/keyACL/index.js:26-33 (application acl as a list)", OldShape)
+	default:
+		delete(app, "acl")
+		r.ReadAs(aclPath, ref)
 	}
+}
+
+// isServiceACL says whether an acl entry is one service's ACL: by version, or in the shape
+// without versions (access, apis, apisRegExp, apisPermission), which prepareServiceACL leaves out.
+func isServiceACL(entry map[string]interface{}) bool {
+	if len(entry) == 0 {
+		return false
+	}
+	for _, k := range []string{"access", "apis", "apisRegExp", "apisPermission"} {
+		if _, has := entry[k]; has {
+			return true
+		}
+	}
+	for k := range entry {
+		if !versionKey.MatchString(k) {
+			return false
+		}
+	}
+	return true
 }
 
 func tenantUnit(r *Reading, path []string) []string {
@@ -217,24 +290,28 @@ func prepareProduct(r *Reading) {
 				continue
 			}
 			for _, svc := range keysOf(services) {
-				prepareServiceACL(r, p("packages", pi, "acl", env, svc))
+				prepareServiceACL(r, p("packages", pi, "acl", env, svc), nil)
 			}
 		}
 	}
 }
 
 // prepareServiceACL applies the Node.js readings to one service's ACL and leaves it out when it
-// carries an old shape.
-func prepareServiceACL(r *Reading, svcPath []string) {
+// carries an old shape: the service, or unit when given (an application, whose override must not
+// fall back to its package's ACL). It reports false when it left something out.
+func prepareServiceACL(r *Reading, svcPath, unit []string) bool {
+	if unit == nil {
+		unit = svcPath
+	}
 	v, _ := r.Get(svcPath...)
 	svc, isMap := v.(map[string]interface{})
 	if !isMap {
-		return
+		return true
 	}
 	for _, old := range []string{"access", "apis", "apisRegExp", "apisPermission"} {
 		if _, has := svc[old]; has {
-			r.Drop(svcPath, "soajs.controller mw/keyACL/index.js:34-44 (an ACL without versions, "+old+")", OldShape)
-			return
+			r.Drop(unit, "soajs.controller mw/keyACL/index.js:34-44 (an ACL without versions, "+old+")", OldShape)
+			return false
 		}
 	}
 	for _, ver := range keysOf(svc) {
@@ -245,8 +322,8 @@ func prepareServiceACL(r *Reading, svcPath []string) {
 		vPath := with(svcPath, ver)
 		for _, old := range []string{"apis", "apisRegExp"} {
 			if _, has := version[old]; has {
-				r.Drop(svcPath, "soajs.controller mw/keyACL/index.js:97 (version-level "+old+")", OldShape)
-				return
+				r.Drop(unit, "soajs.controller mw/keyACL/index.js:97 (version-level "+old+")", OldShape)
+				return false
 			}
 		}
 		const accessRef = "soajs.controller mw/mt/utils.js:848 (system.access, truthiness)"
@@ -256,8 +333,8 @@ func prepareServiceACL(r *Reading, svcPath []string) {
 			r.ReadAs(with(vPath, "access"), accessRef)
 		case bool:
 		case []interface{}:
-			r.Drop(svcPath, "soajs.controller mw/mt/utils.js:853-863 (version access as a list of groups)", OldShape)
-			return
+			r.Drop(unit, "soajs.controller mw/mt/utils.js:853-863 (version access as a list of groups)", OldShape)
+			return false
 		default:
 			version["access"] = Truthy(a)
 			r.ReadAs(with(vPath, "access"), accessRef)
@@ -284,8 +361,8 @@ func prepareServiceACL(r *Reading, svcPath []string) {
 			}
 			for _, old := range []string{"apisPermission", "apisRegExp"} {
 				if _, has := method[old]; has {
-					r.Drop(svcPath, "soajs.controller mw/keyACL/index.js:85-92 (method-level "+old+")", OldShape)
-					return
+					r.Drop(unit, "soajs.controller mw/keyACL/index.js:85-92 (method-level "+old+")", OldShape)
+					return false
 				}
 			}
 			if !Truthy(method["apis"]) {
@@ -313,8 +390,8 @@ func prepareServiceACL(r *Reading, svcPath []string) {
 						r.Drop(rPath, "soajs.controller mw/mt/utils.js:232-243 (API access as a list of groups)", OldShape)
 						continue
 					}
-					r.Drop(svcPath, "soajs.controller mw/mt/utils.js:232-243 (API access as a list of groups)", OldShape)
-					return
+					r.Drop(unit, "soajs.controller mw/mt/utils.js:232-243 (API access as a list of groups)", OldShape)
+					return false
 				default:
 					rule["access"] = Truthy(a)
 					r.ReadAs(with(rPath, "access"), ruleRef)
@@ -322,6 +399,7 @@ func prepareServiceACL(r *Reading, svcPath []string) {
 			}
 		}
 	}
+	return true
 }
 
 func productUnit(r *Reading, path []string) []string {

@@ -67,7 +67,9 @@ type tenantDoc struct {
 		Product string `json:"product"`
 		Package string `json:"package"`
 		TTL     int64  `json:"_TTL"`
-		Keys    []struct {
+		// ACL is the application's own ACL, as prepareAppACL (pkg/dataschema) left it.
+		ACL  map[string]interface{} `json:"acl"`
+		Keys []struct {
 			Key     string                 `json:"key"`
 			Config  map[string]interface{} `json:"config"`
 			ExtKeys []extKeyDoc            `json:"extKeys"`
@@ -247,11 +249,13 @@ func keyData(entry *keyEntry, extKey string, now int64) *types.Key {
 			main := *entry.tenant.Main
 			tenant.Main = &main
 		}
+		app := entry.app
+		app.ACL, app.ACLAllEnv = copyMap(entry.app.ACL), copyMap(entry.app.ACLAllEnv)
 		return &types.Key{
 			InternalKey: entry.key,
 			ExtKey:      extKey,
 			Tenant:      tenant,
-			Application: entry.app,
+			Application: app,
 			Device:      copyMap(e.Device),
 			Env:         e.Env,
 			Geo:         copyMap(e.Geo),
@@ -418,6 +422,8 @@ func (p *MongoProvision) ingestTenant(t *tenantDoc, now int64) map[string]bool {
 		p.tenantKeys[t.ID] = keys
 	}()
 	for _, app := range t.Applications {
+		application := types.KeyApplication{Product: app.Product, Package: app.Package, AppID: app.AppID}
+		application.ACL, application.ACLAllEnv = appACL(app.ACL, p.env)
 		for _, k := range app.Keys {
 			config, _ := k.Config[p.env].(map[string]interface{})
 			if config == nil {
@@ -427,7 +433,7 @@ func (p *MongoProvision) ingestTenant(t *tenantDoc, now int64) map[string]bool {
 			p.keys[k.Key] = &keyEntry{
 				key:     k.Key,
 				tenant:  tenant,
-				app:     types.KeyApplication{Product: app.Product, Package: app.Package, AppID: app.AppID},
+				app:     application,
 				extKeys: k.ExtKeys,
 				config:  config,
 				ttl:     app.TTL,
@@ -436,6 +442,27 @@ func (p *MongoProvision) ingestTenant(t *tenantDoc, now int64) map[string]bool {
 		}
 	}
 	return keys
+}
+
+// appACL is an application's own ACL for env, and as stored (soajs.core.modules
+// soajs.core/provision/mongo.js:335-350): acl[env] when it is there and is not itself a service's
+// ACL without versions, else the whole acl; nil and nil without one.
+func appACL(acl map[string]interface{}, env string) (map[string]interface{}, map[string]interface{}) {
+	if acl == nil {
+		return nil, nil
+	}
+	if byEnv, ok := acl[env].(map[string]interface{}); ok {
+		versionless := false
+		for _, k := range []string{"access", "apis", "apisRegExp", "apisPermission"} {
+			if _, has := byEnv[k]; has {
+				versionless = true
+			}
+		}
+		if !versionless {
+			return byEnv, acl
+		}
+	}
+	return acl, acl
 }
 
 // loadPackages reads products and caches their packages, or only the package code when given.
