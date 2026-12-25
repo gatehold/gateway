@@ -242,6 +242,12 @@
           }
         ]
       }
+    },
+    "createdBy": {
+      "description": "Who created the record, as the writing service records it: an object with credential (string), requestId (string) and at (date). Not used by the gateway; any value is accepted."
+    },
+    "modifiedBy": {
+      "description": "Who last changed the record, as the writing service records it: an object with credential (string), requestId (string) and at (date). Not used by the gateway; any value is accepted."
     }
   },
   "additionalProperties": false,

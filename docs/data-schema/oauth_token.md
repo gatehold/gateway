@@ -33,6 +33,7 @@ Access and refresh tokens issued by the oauth service. The gateway reads access 
 | `user.guest` | boolean | | | Guest token: an identity with no urac record. |
 | `user.groups` | string[] | | | |
 | `user.config`, `groupsConfig`, `profile`, `email`, `phone`, `firstName`, `lastName`, `memberships`, `socialLogin` | | | | Used as the user record when the token's user is used (see `loginMode`). |
+| `createdBy`, `modifiedBy` | object | | `credential`, `requestId`, `at` | Who created and who last changed the record, written by the service that writes it. Not used by the gateway; any value is accepted. |
 
 Other `user` fields are allowed: the oauth service copies the urac user into the token. Tokens issued with PIN login (removed) may still carry `pinLogin` and `pinLocked`; they are not used.
 

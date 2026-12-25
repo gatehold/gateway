@@ -19,6 +19,7 @@ Named settings per environment. The gateway reads three entries: `gateway`, `ura
 | `sharedEnvs.<ENV>` | boolean | | | |
 | `value` | object (or string for other entries) | yes | | The settings. |
 | `author`, `locked`, `settings` | | | | Not used by the gateway. |
+| `createdBy`, `modifiedBy` | object | | `credential`, `requestId`, `at` | Who created and who last changed the record, written by the service that writes it. Not used by the gateway; any value is accepted. |
 
 ## `gateway`: `value`
 

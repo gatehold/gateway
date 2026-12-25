@@ -63,6 +63,7 @@ One document per environment. It holds the gateway's registry: its ports, oauth,
 | `services.config.throttling.<strategy>.window` | integer (ms) | yes | | |
 | `services.config.throttling.<strategy>.limit`, `retries`, `delay` | integer | yes | `delay` in ms | |
 | `settings` | object | | | Not used by the gateway (console ACL). |
+| `createdBy`, `modifiedBy` | object | | `credential`, `requestId`, `at` | Who created and who last changed the record, written by the service that writes it. Not used by the gateway; any value is accepted. |
 
 `services.config` is passed on to services through `/getRegistry`, without `cors` and `oauth`.
 

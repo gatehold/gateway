@@ -43,6 +43,7 @@ The catalog: one item per service, daemon, resource, static or custom item, with
 | `versions[].apis[].group`, `groupMain` | string, boolean | | | |
 | `versions[].soa`, `lastSync`, `branches`, `tags`, `documentation`, `swagger`, `profile`, `customByEnv` | | | | Not used by the gateway. Node.js reads `customByEnv` but never applies it (modules/registry/index.js:202-214). |
 | `src`, `metadata`, `settings`, `ui`, `deploy` | | | | Not used by the gateway. |
+| `createdBy`, `modifiedBy` | object | | `credential`, `requestId`, `at` | Who created and who last changed the record, written by the service that writes it. Not used by the gateway; any value is accepted. |
 
 ## Fields of an `mdaemon` item
 
