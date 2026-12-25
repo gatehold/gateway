@@ -124,6 +124,11 @@ func prepareAppACL(r *Reading, appPath []string) {
 		for _, k := range keysOf(acl) {
 			entry, isMap := acl[k].(map[string]interface{})
 			if !isMap {
+				if !Truthy(acl[k]) {
+					// a falsy service entry is no override: the package's ACL applies, as Go's
+					// keyACL reads it (mw/keyACL/index.js:26-33)
+					continue
+				}
 				r.Drop(appPath, "soajs.controller mw/keyACL/index.js:26-33 (application acl."+k+" is not an object)", OldShape)
 				return
 			}
@@ -134,6 +139,12 @@ func prepareAppACL(r *Reading, appPath []string) {
 				continue
 			}
 			for _, svc := range keysOf(entry) {
+				if _, isMap := entry[svc].(map[string]interface{}); !isMap && Truthy(entry[svc]) {
+					// truthy, it stops the fallback to the package's ACL in Node.js; Go's keyACL
+					// would fall back, maybe to a wider ACL
+					r.Drop(appPath, "soajs.controller mw/keyACL/index.js:26-33 (application acl."+k+"."+svc+" is not an object)", OldShape)
+					return
+				}
 				if !prepareServiceACL(r, with(aclPath, k, svc), appPath) {
 					return
 				}
