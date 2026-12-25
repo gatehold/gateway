@@ -175,7 +175,8 @@ func BuildInjectObj(soajsCtx *SOAJSContext, reg registry.Registry, aw awareness.
 		tenant = append(tenant, field{"profile", key.Tenant.Profile})
 	}
 
-	application := object{{"product", key.Application.Product}, {"package", key.Application.Package}, {"appId", key.Application.AppID}}
+	application := object{{"product", key.Application.Product}, {"package", key.Application.Package}, {"appId", key.Application.AppID},
+		{"acl", nullable(key.Application.ACL)}, {"acl_all_env", nullable(key.Application.ACLAllEnv)}}
 	pkg := object{}
 	if params.Package != nil {
 		if params.Package.ACL != nil {
@@ -189,7 +190,7 @@ func BuildInjectObj(soajsCtx *SOAJSContext, reg registry.Registry, aw awareness.
 	inject := object{
 		{"tenant", tenant},
 		{"key", object{{"config", &serviceConfig}, {"iKey", key.InternalKey}, {"eKey", key.ExtKey}}},
-		{"application", application},
+		{"application", &application},
 		{"package", &pkg},
 	}
 	if !params.SkipACL {
@@ -245,6 +246,8 @@ func BuildInjectObj(soajsCtx *SOAJSContext, reg registry.Registry, aw awareness.
 	}
 
 	if !flags.ProvisionACL {
+		application.remove("acl")
+		application.remove("acl_all_env")
 		pkg.remove("acl_all_env")
 		pkg.remove("acl")
 	}

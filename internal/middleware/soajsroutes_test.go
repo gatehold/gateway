@@ -228,3 +228,31 @@ func TestSoajsACL_Answer(t *testing.T) {
 		t.Errorf("answer %d %s", rec.Code, body)
 	}
 }
+
+// An application's own ACL replaces the package's whole on /soajs/acl, {} included
+// (lib/acl.js:38-41).
+func TestSoajsACL_ApplicationACL(t *testing.T) {
+	for _, tc := range []struct {
+		acl  map[string]interface{}
+		want string
+	}{
+		{map[string]interface{}{"app": map[string]interface{}{"2": map[string]interface{}{"access": true}}}, `"acl":{"app":{"2":{"access":true}}},"finalACL":{"app":{"version":"2"}}`},
+		{map[string]interface{}{}, `"acl":{},"finalACL":{}`},
+	} {
+		key := mtKey("k", "PKG")
+		key.Application.ACL = tc.acl
+		soajsCtx := &SOAJSContext{
+			Log: zap.NewNop(),
+			Key: key,
+			Controller: &ControllerContext{ServiceParams: &types.ServiceParams{
+				Package: &types.Package{ACL: map[string]interface{}{"svc": map[string]interface{}{"1": map[string]interface{}{"access": true}}}},
+			}},
+		}
+		rec := httptest.NewRecorder()
+		soajsACL(rec, soajsCtx)
+		body, _ := io.ReadAll(rec.Body)
+		if rec.Code != 200 || !strings.HasPrefix(string(body), "{"+tc.want+",") {
+			t.Errorf("answer %d %s, want %s", rec.Code, body, tc.want)
+		}
+	}
+}

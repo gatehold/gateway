@@ -29,6 +29,11 @@ func keyACLPackage() *types.Package {
 
 func runKeyACL(t *testing.T, method, uri string) (*httptest.ResponseRecorder, *types.ServiceParams) {
 	t.Helper()
+	return runKeyACLWith(t, &types.Key{}, method, uri)
+}
+
+func runKeyACLWith(t *testing.T, key *types.Key, method, uri string) (*httptest.ResponseRecorder, *types.ServiceParams) {
+	t.Helper()
 	var params *types.ServiceParams
 	inner := KeyACL()(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		params = GetSOAJSContext(r.Context()).Controller.ServiceParams
@@ -36,7 +41,7 @@ func runKeyACL(t *testing.T, method, uri string) (*httptest.ResponseRecorder, *t
 	}))
 	handler := Context(zap.NewNop(), "dev")(URL(nil)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := GetSOAJSContext(r.Context())
-		ctx.Key = &types.Key{}
+		ctx.Key = key
 		ctx.Controller.ServiceParams.Package = keyACLPackage()
 		inner.ServeHTTP(w, r)
 	})))
@@ -80,5 +85,34 @@ func TestKeyACLServiceNotInPackage(t *testing.T) {
 	rec, params := runKeyACL(t, "GET", "/payments/v1/x")
 	if rec.Code != 200 || params.ACL != nil {
 		t.Error("a service the package does not grant has no final ACL; mt refuses it")
+	}
+}
+
+// An application's own ACL overrides the package's per service (mw/keyACL/index.js:26-33): a
+// service it lists is read from it alone, narrower or wider; any other falls back to the package.
+func TestKeyACLApplicationACL(t *testing.T) {
+	key := &types.Key{Application: types.KeyApplication{ACL: map[string]interface{}{
+		"orders": map[string]interface{}{
+			"9": map[string]interface{}{"access": true, "apisPermission": "restricted",
+				"get": map[string]interface{}{"apis": map[string]interface{}{"/list": map[string]interface{}{"access": true}}}},
+		},
+		"payments": map[string]interface{}{"2": map[string]interface{}{"access": true}},
+	}}}
+	rec, params := runKeyACLWith(t, key, "GET", "/orders/list")
+	if rec.Code != 200 || params.URLInfo.ServiceVersion != "9" || params.ACL == nil || !params.ACL.Access {
+		t.Fatalf("the application's latest version (9), not the package's (10): %d %q %+v", rec.Code, params.URLInfo.ServiceVersion, params.ACL)
+	}
+	if api := params.ACL.API("/list"); api == nil || !api.Access || params.ACL.API("/order/42") != nil {
+		t.Errorf("only the application's APIs: %+v", params.ACL)
+	}
+	if rec, _ := runKeyACLWith(t, key, "GET", "/orders/v10/list"); rec.Code != 401 || !strings.Contains(rec.Body.String(), `"codes":[154]`) {
+		t.Errorf("a version only the package has answers 154: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec, params := runKeyACLWith(t, key, "GET", "/payments/x"); rec.Code != 200 || params.ACL == nil || !params.ACL.Access || params.URLInfo.ServiceVersion != "2" {
+		t.Errorf("a service the package does not grant, granted by the application: %d %+v", rec.Code, params.ACL)
+	}
+	only := &types.Key{Application: types.KeyApplication{ACL: map[string]interface{}{}}}
+	if _, params := runKeyACLWith(t, only, "GET", "/orders/list"); params.ACL == nil || params.URLInfo.ServiceVersion != "10" {
+		t.Errorf("a service the application does not list falls back to the package: %+v", params.ACL)
 	}
 }
