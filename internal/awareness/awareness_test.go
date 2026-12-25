@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -616,5 +617,30 @@ func TestHAAPICalls(t *testing.T) {
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("API calls:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// A host listed under two versions keeps the stat of the last one checked in order, whichever
+// answers first (Node.js leaves the last one: its checks come back in the order they were made).
+func TestCustomStatsInTargetOrder(t *testing.T) {
+	var n atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if n.Add(1)%2 == 0 {
+			time.Sleep(15 * time.Millisecond)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	host, portS, _ := net.SplitHostPort(srv.Listener.Addr().String())
+	port, _ := strconv.Atoi(portS)
+	reg := &testRegistry{}
+	reg.data = regWith(map[string]*types.ServiceConfig{
+		"s": {Port: port, Hosts: hosts("2", map[string][]string{"1": {host}, "2": {host}})},
+	}, 0)
+	c := NewCustom(reg, Gateway{Name: "controller", Version: "1"}, zap.NewNop())
+	for i := 0; i < 20; i++ {
+		c.Check()
+		if s := c.Stats()["services"]["s"][host]; s == nil || s.Version != "2" || !s.Healthy {
+			t.Fatalf("round %d: %+v", i, s)
+		}
 	}
 }
