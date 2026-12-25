@@ -153,6 +153,9 @@
                   "type": "string",
                   "pattern": "^[0-9a-f]{32}$"
                 },
+                "ref": {
+                  "description": "A stable reference to the key, written by the service that writes tenants so the key can be named without its value (in paths and audit records). Not used by the gateway; any value is accepted."
+                },
                 "config": {
                   "type": "object",
                   "propertyNames": {
@@ -238,6 +241,9 @@
                       "extKey": {
                         "type": "string",
                         "pattern": "^[0-9a-f]+$"
+                      },
+                      "ref": {
+                        "description": "A stable reference to the ext key, written by the service that writes tenants so the ext key can be named without its value (in paths and audit records). Not used by the gateway; any value is accepted."
                       },
                       "env": {
                         "type": "string",
