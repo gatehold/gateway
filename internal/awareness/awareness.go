@@ -7,8 +7,8 @@ import (
 	"errors"
 	"os"
 
-	"github.com/soajs/soajs.controller.go/pkg/registry"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/registry"
+	"github.com/gatehold/gateway/pkg/types"
 	"go.uber.org/zap"
 )
 

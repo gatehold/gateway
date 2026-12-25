@@ -4,11 +4,11 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/soajs/soajs.controller.go/pkg/lib"
-	"github.com/soajs/soajs.controller.go/pkg/provision"
-	"github.com/soajs/soajs.controller.go/pkg/registry"
-	"github.com/soajs/soajs.controller.go/pkg/types"
-	"github.com/soajs/soajs.controller.go/pkg/urac"
+	"github.com/gatehold/gateway/pkg/lib"
+	"github.com/gatehold/gateway/pkg/provision"
+	"github.com/gatehold/gateway/pkg/registry"
+	"github.com/gatehold/gateway/pkg/types"
+	"github.com/gatehold/gateway/pkg/urac"
 	"go.uber.org/zap"
 )
 

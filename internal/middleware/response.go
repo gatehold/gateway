@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/pkg/soajserr"
+	"github.com/gatehold/gateway/pkg/soajserr"
 )
 
 // ResponseWriter wraps http.ResponseWriter with additional functionality

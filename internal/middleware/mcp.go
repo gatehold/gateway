@@ -14,9 +14,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/pkg/registry"
-	"github.com/soajs/soajs.controller.go/pkg/types"
-	"github.com/soajs/soajs.controller.go/pkg/version"
+	"github.com/gatehold/gateway/pkg/registry"
+	"github.com/gatehold/gateway/pkg/types"
+	"github.com/gatehold/gateway/pkg/version"
 )
 
 const (

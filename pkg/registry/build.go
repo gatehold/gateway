@@ -2,12 +2,12 @@ package registry
 
 import (
 	"fmt"
-	"github.com/soajs/soajs.controller.go/pkg/dataschema"
+	"github.com/gatehold/gateway/pkg/dataschema"
 	"strings"
 
-	"github.com/soajs/soajs.controller.go/pkg/dbconfig"
-	"github.com/soajs/soajs.controller.go/pkg/lib"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/dbconfig"
+	"github.com/gatehold/gateway/pkg/lib"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 // gatewayName is the name of the gateway's registry entry, as in Node.js.

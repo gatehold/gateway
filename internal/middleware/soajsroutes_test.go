@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/types"
 	"go.uber.org/zap"
 )
 

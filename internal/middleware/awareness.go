@@ -3,7 +3,7 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/soajs/soajs.controller.go/internal/awareness"
+	"github.com/gatehold/gateway/internal/awareness"
 )
 
 // Awareness gives the request the hosts of the environment's services (req.soajs.awareness).

@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 // Registry is the environment registry: loaded from the provision database, reloaded on demand

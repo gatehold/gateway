@@ -37,7 +37,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 
-	"github.com/soajs/soajs.controller.go/test/conformance/fixture"
+	"github.com/gatehold/gateway/test/conformance/fixture"
 )
 
 var record = flag.Bool("record", false, "write golden/ from the running gateway (Node.js only)")

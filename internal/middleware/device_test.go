@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/internal/uaparser"
+	"github.com/gatehold/gateway/internal/uaparser"
 )
 
 // withParser runs f with the device check's parser replaced.

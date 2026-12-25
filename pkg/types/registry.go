@@ -1,7 +1,7 @@
 package types
 
 import (
-	"github.com/soajs/soajs.controller.go/pkg/dbconfig"
+	"github.com/gatehold/gateway/pkg/dbconfig"
 )
 
 // RegistryData is the registry of one environment, built as the Node.js gateway builds it

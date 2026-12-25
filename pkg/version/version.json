@@ -1,14 +1,13 @@
 {
-  "name": "soajs.controller.go",
-  "description": "SOAJS multi-tenant API gateway (Go implementation)",
-  "version": "4.4.44",
+  "name": "gateway",
+  "description": "Gatehold gateway: multi-tenant API gateway in Go, compatible with SOAJS",
+  "version": "4.4.45",
   "author": {
-    "name": "soajs team",
-    "email": "team@soajs.org"
+    "name": "Gatehold"
   },
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git@github.com:soajs/soajs.controller.go.git"
+    "url": "https://github.com/gatehold/gateway.git"
   }
 }

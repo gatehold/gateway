@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/soajs/soajs.controller.go/pkg/provision"
-	"github.com/soajs/soajs.controller.go/pkg/registry"
+	"github.com/gatehold/gateway/pkg/provision"
+	"github.com/gatehold/gateway/pkg/registry"
 	"go.uber.org/zap"
 )
 

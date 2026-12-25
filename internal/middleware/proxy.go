@@ -17,12 +17,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/internal/awareness"
-	"github.com/soajs/soajs.controller.go/pkg/provision"
-	"github.com/soajs/soajs.controller.go/pkg/registry"
-	"github.com/soajs/soajs.controller.go/pkg/security"
-	"github.com/soajs/soajs.controller.go/pkg/soajserr"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/internal/awareness"
+	"github.com/gatehold/gateway/pkg/provision"
+	"github.com/gatehold/gateway/pkg/registry"
+	"github.com/gatehold/gateway/pkg/security"
+	"github.com/gatehold/gateway/pkg/soajserr"
+	"github.com/gatehold/gateway/pkg/types"
 	"go.uber.org/zap"
 )
 
