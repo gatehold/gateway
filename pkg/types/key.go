@@ -38,6 +38,11 @@ type KeyApplication struct {
 	Product string `json:"product"`
 	Package string `json:"package"`
 	AppID   string `json:"appId"`
+	// ACL is the application's own ACL for the gateway's environment, nil when it has none: it
+	// overrides the package's per service (keyACL) and whole (/soajs/acl). ACLAllEnv is the
+	// application's acl as stored. Both are read as soajs.core provision getKeyFromDb reads them.
+	ACL       map[string]interface{} `json:"-"`
+	ACLAllEnv map[string]interface{} `json:"-"`
 }
 
 // TenantOauth is a tenant's oauth settings (tenants.oauth).

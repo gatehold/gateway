@@ -36,8 +36,8 @@ func mimicGatewayAPI(params *types.ServiceParams, gw GatewayService, path string
 }
 
 // computeACL is what the caller may use (lib/acl.js computeACL), shared by /soajs/acl and
-// /soajs/mcp: the user's ACL and allowed packages, else the package's ACL and the key's package,
-// and the user's _id ({_id}, nil without a user).
+// /soajs/mcp: the user's ACL and allowed packages, else the application's or the package's ACL
+// and the key's package, and the user's _id ({_id}, nil without a user).
 func computeACL(soajsCtx *SOAJSContext) (acl map[string]interface{}, packages []interface{}, urac interface{}) {
 	params := soajsCtx.Controller.ServiceParams
 	if user := soajsCtx.Urac; user != nil {
@@ -50,6 +50,10 @@ func computeACL(soajsCtx *SOAJSContext) (acl map[string]interface{}, packages []
 	key := soajsCtx.Key
 	if packages == nil && key != nil && key.Application.Package != "" {
 		packages = []interface{}{key.Application.Package}
+	}
+	// an application's own ACL replaces the package's whole, even {} (lib/acl.js:38-41)
+	if acl == nil && key != nil && key.Application.ACL != nil {
+		acl = deepCopyJSON(key.Application.ACL)
 	}
 	if acl == nil && params.Package != nil && params.Package.ACL != nil {
 		acl = deepCopyJSON(params.Package.ACL)
