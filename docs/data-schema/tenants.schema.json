@@ -138,6 +138,12 @@
           "_TTL": {
             "type": "integer"
           },
+          "acl": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object"
+            }
+          },
           "keys": {
             "type": "array",
             "items": {
