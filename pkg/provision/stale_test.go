@@ -80,11 +80,15 @@ func TestCachedKeyForgotten(t *testing.T) {
 	if k, err := resolve(); err != nil || k == nil {
 		t.Fatalf("the key resolves: %v", err)
 	}
-	put(staleTenant(`,"acl":{"svc":{}}`))
-	refused("its application is left out (an application ACL)")
+	put(staleTenant(`,"acl":{"dev":{"svc":{"1":{"access":true}}}}`))
+	if k, err := resolve(); err != nil || k == nil || k.Application.ACL["svc"] == nil {
+		t.Fatalf("an application ACL that can be read keeps the key, with the ACL: %+v %v", k, err)
+	}
+	put(staleTenant(`,"acl":{"svc":{"access":true}}`))
+	refused("its application is left out (an application ACL without versions)")
 	put(staleTenant(""))
-	if k, _ := resolve(); k == nil {
-		t.Fatal("the fixed tenant gives the key again")
+	if k, _ := resolve(); k == nil || k.Application.ACL != nil {
+		t.Fatal("the fixed tenant gives the key again, without the ACL")
 	}
 	put(`{"_id":{"$oid":"` + staleTenantID + `"},"code":"conf","type":"product","applications":[]}`)
 	refused("its tenant cannot be read")
