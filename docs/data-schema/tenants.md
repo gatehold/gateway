@@ -49,6 +49,7 @@ Tenants, their applications and keys, and their oauth settings.
 | `….extKeys[].geo` | object \| null | | `null` or `{}`: no restriction; otherwise `allow` and/or `deny` CIDR lists | IP restriction (155). |
 | `….extKeys[].label` | string | | | Not used by the gateway. |
 | `….extKeys[].dashboardAccess` | boolean | | | Not used by the gateway. |
+| `createdBy`, `modifiedBy` | object | | `credential`, `requestId`, `at` | Who created and who last changed the record, written by the service that writes it. Not used by the gateway; any value is accepted. |
 
 How a tenant that does not match is read, piece by piece: [imperfect-data.md](imperfect-data.md).
 

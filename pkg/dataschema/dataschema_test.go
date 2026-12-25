@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
 )
@@ -252,6 +253,62 @@ func TestKubernetesDeployer(t *testing.T) {
 	for _, k8s := range []string{`{"id":"6a0e000000000000000000f1"}`, `{"id":"not-an-id","namespace":"dev"}`, `{}`} {
 		if p := deployer(k8s); p == nil {
 			t.Errorf("%s must not validate", k8s)
+		}
+	}
+}
+
+// createdBy and modifiedBy, which the services that write a record may add, are listed in the
+// closed collections' schemas: a document carrying them, well formed or not, reads with no
+// findings (and so is neither logged nor listed on /schemaProblems).
+func TestChangeRecordFields(t *testing.T) {
+	dir := filepath.Join(DefaultDir(), "..", "..", "test", "conformance", "fixture")
+	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
+	if len(files) == 0 {
+		t.Skip("no conformance fixture in this tree")
+	}
+	closed := map[string]bool{"tenants": true, "products": true, "environment": true, "custom_registry": true,
+		"resources": true, "oauth_token": true, "marketplace": true}
+	byName := load(t)
+	at := bson.D{{Key: "credential", Value: "made-up-credential"}, {Key: "requestId", Value: "made-up-request"},
+		{Key: "at", Value: time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC)}}
+	read := map[string]int{}
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var collections bson.D
+		if err := bson.UnmarshalExtJSON(raw, false, &collections); err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		for _, coll := range collections {
+			if !closed[coll.Key] {
+				continue
+			}
+			for i, v := range coll.Value.(bson.A) {
+				doc := v.(bson.D)
+				if raw, _ := bson.Marshal(doc); brokenFixture[coll.Key+"/"+DocumentID(raw)] != nil {
+					continue
+				}
+				for _, value := range []any{at, "not an object"} {
+					with := append(append(bson.D{}, doc...), bson.E{Key: "createdBy", Value: value}, bson.E{Key: "modifiedBy", Value: value})
+					raw, err := bson.Marshal(with)
+					if err != nil {
+						t.Fatal(err)
+					}
+					var out map[string]interface{}
+					res := byName[coll.Key].Read(raw, PolicyFor(coll.Key), &out)
+					if !res.OK || len(res.Findings) != 0 {
+						t.Errorf("%s[%d] with createdBy %v: ok %v, findings %+v", coll.Key, i, value, res.OK, res.Findings)
+					}
+				}
+				read[coll.Key]++
+			}
+		}
+	}
+	for coll := range closed {
+		if read[coll] == 0 {
+			t.Errorf("no %s document in the fixture to check", coll)
 		}
 	}
 }

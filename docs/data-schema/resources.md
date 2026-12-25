@@ -30,6 +30,7 @@ Shared resources. The gateway uses those of type `cluster`: the MongoDB clusters
 | `config.streaming` | object | | | Not used by the gateway. |
 | `config.extraParam` | object | | must be empty | The old driver option groups are not part of this spec. |
 | `author`, `locked`, `settings` | | | | Not used by the gateway. |
+| `createdBy`, `modifiedBy` | object | | `credential`, `requestId`, `at` | Who created and who last changed the record, written by the service that writes it. Not used by the gateway; any value is accepted. |
 
 ## Not part of this spec
 
