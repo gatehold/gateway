@@ -5,7 +5,7 @@
 
 A multi-tenant API gateway in Go: tenants, keys, ACLs, OAuth and users in front of your services. SOAJS uses it as its Go gateway. It reads the SOAJS profile and data schema and serves SOAJS services, and the Node.js SOAJS gateway, [soajs.controller](https://github.com/soajs/soajs.controller) 4.3.30, is its specification: it answers requests as that gateway does.
 
-**Image:** `ghcr.io/gatehold/gateway` (`latest`, `<version>` and `<major>.x` tags, linux/amd64 and linux/arm64). This repository was `soajs/soajs.controller.go`, and its image was `soajsorg/gateway-go`. Both are retired: new releases are published here only.
+**Image:** `ghcr.io/gatehold/gateway` (`latest`, `<version>` and `<major>.x` tags, linux/amd64 and linux/arm64). New releases are published here only.
 
 **Status:**
 - Every area of the Node.js gateway is ported:
