@@ -37,12 +37,14 @@ Tenants, their applications and keys, and their oauth settings.
 | `applications[].description` | string | | | Not used by the gateway. |
 | `applications[]._TTL` | integer (ms) | yes | | How long the gateway caches a key. |
 | `applications[].keys[].key` | string | yes | 32 hex characters | Internal key (inside the extKey). |
+| `applications[].keys[].ref` | any | | a string the writing service generates | A stable reference to the key, so it can be named without its value. Not used by the gateway; any value is accepted. |
 | `applications[].keys[].config.<env>` | object | yes (map may be empty) | lowercase env code | The key's configuration in that environment, keyed by service. Injected as `key.config`. |
 | `….config.<env>.commonFields` | object | | | Merged into every service's config. |
 | `….config.<env>.gateway.networkPackages.<network>.<product>` | object | | `default`, `users.<package>` | Package override for a network. |
 | `….config.<env>.gateway.validateTokenAccount.email`, `phone` | boolean | | | Refuses a token whose email or phone no longer matches the user (146). |
 | `….config.<env>.gateway.throttling.<service>` | object or array | | as in custom_registry `traffic.throttling` | Tenant-level strategy. Wins over the custom registry. |
 | `applications[].keys[].extKeys[].extKey` | string | yes | hex | The external key clients send. |
+| `….extKeys[].ref` | any | | a string the writing service generates | A stable reference to the ext key, as for the key. Not used by the gateway; any value is accepted. |
 | `….extKeys[].env` | string | yes | uppercase env code | Only valid in that environment (144). |
 | `….extKeys[].expDate` | integer (ms) \| null | | `null` or missing: never expires | |
 | `….extKeys[].device` | object \| null | | `null` or `{}`: no restriction; otherwise `allow` and/or `deny` | Device restriction (156). |
