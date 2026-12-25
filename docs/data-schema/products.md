@@ -34,6 +34,7 @@ Products and their packages. A package's ACL decides which services, versions an
 | `….<method>.apis.<path>` | object | | the API path as in marketplace, `:param` allowed | |
 | `….<path>.access` | boolean | yes | | `true`: logged-in user needed; `false`: public. |
 | `….<path>.group` | string | | | The API group label. Not used for access. |
+| `createdBy`, `modifiedBy` | object | | `credential`, `requestId`, `at` | Who created and who last changed the record, written by the service that writes it. Not used by the gateway; any value is accepted. |
 
 How a product that does not match is read, piece by piece: [imperfect-data.md](imperfect-data.md).
 
