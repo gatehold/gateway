@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -164,7 +165,6 @@ var brokenFixture = map[string]Policy{
 	"products/6a0e00000000000000000098":        Products,       // CNFP: an API rule without access, a version without methods
 	"marketplace/6a0e000000000000000000b4":     Marketplace,    // oauth: interConnect null
 	"custom_registry/6a0e000000000000000000d4": CustomRegistry, // dashboard gateway: gotoService.monitor "on" next to events
-	"custom_registry/6a0e000000000000000000d1": CustomRegistry, // dev gateway: a number among mt.whitelist.ips
 	"groups/6a0e00000000000000000095":          Groups,         // brokenrole: allowedPackages.DSBRD a string
 }
 
@@ -292,6 +292,10 @@ func TestChangeRecordFields(t *testing.T) {
 				if raw, _ := bson.Marshal(doc); brokenFixture[coll.Key+"/"+DocumentID(raw)] != nil {
 					continue
 				}
+				// the document's own findings (read as it is) are its baseline; the fields add none
+				plainRaw, _ := bson.Marshal(doc)
+				var plainOut map[string]interface{}
+				baseline := byName[coll.Key].Read(plainRaw, PolicyFor(coll.Key), &plainOut).Findings
 				for _, value := range []any{at, "not an object"} {
 					with := append(append(bson.D{}, doc...), bson.E{Key: "createdBy", Value: value}, bson.E{Key: "modifiedBy", Value: value})
 					raw, err := bson.Marshal(with)
@@ -300,7 +304,7 @@ func TestChangeRecordFields(t *testing.T) {
 					}
 					var out map[string]interface{}
 					res := byName[coll.Key].Read(raw, PolicyFor(coll.Key), &out)
-					if !res.OK || len(res.Findings) != 0 {
+					if !res.OK || !reflect.DeepEqual(res.Findings, baseline) {
 						t.Errorf("%s[%d] with createdBy %v: ok %v, findings %+v", coll.Key, i, value, res.OK, res.Findings)
 					}
 				}
@@ -339,6 +343,10 @@ func TestKeyRefFields(t *testing.T) {
 			if b, _ := bson.Marshal(doc); brokenFixture["tenants/"+DocumentID(b)] != nil {
 				continue
 			}
+			// the document's own findings (read as it is) are its baseline; ref adds none
+			plainRaw, _ := bson.Marshal(doc)
+			var plainOut map[string]interface{}
+			baseline := c.Read(plainRaw, Tenants, &plainOut).Findings
 			for _, value := range []interface{}{"made-up-ref", 7} {
 				keys, exts := 0, 0
 				apps, _ := doc["applications"].(bson.A)
@@ -361,7 +369,7 @@ func TestKeyRefFields(t *testing.T) {
 				}
 				var out map[string]interface{}
 				res := c.Read(b, Tenants, &out)
-				if !res.OK || len(res.Findings) != 0 {
+				if !res.OK || !reflect.DeepEqual(res.Findings, baseline) {
 					t.Errorf("tenants[%d] with ref %v: ok %v, findings %+v", i, value, res.OK, res.Findings)
 				}
 				gotKeys, gotExts := 0, 0

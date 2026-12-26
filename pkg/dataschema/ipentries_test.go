@@ -21,9 +21,9 @@ func noEntryText(t *testing.T, findings []Finding) {
 	}
 }
 
-// mt.whitelist.ips as Node.js reads it (mw/mt/utils.js:253-263): an entry that is not a string
-// matches nothing and is left out alone, the rest of mt is kept; an entry the matcher does not read
-// is kept as it is (it matches nothing) and reported; neither finding carries the entry.
+// mt.whitelist.ips as Node.js reads it (mw/mt/utils.js:252-263): an entry that is not a string, or
+// that the matcher does not read, matches nothing; it is kept as it is, with the rest of mt, and
+// reported by its index; no finding carries the entry.
 func TestCustomRegistryWhitelistEntries(t *testing.T) {
 	findings, ok, out := readDoc(t, "custom_registry", CustomRegistry, fmtDoc(gatewayBase,
 		`"mt":{"whitelist":{"ips":["10.0.0.0/8",5,"10.0.0.0/33",true," 10.1.2.3"],"oauth":true}}`))
@@ -31,7 +31,7 @@ func TestCustomRegistryWhitelistEntries(t *testing.T) {
 		t.Fatalf("read: %+v", findings)
 	}
 	wl := dig(out, "value", "mt", "whitelist")
-	if asJSON(dig(wl, "ips")) != `["10.0.0.0/8","10.0.0.0/33"," 10.1.2.3"]` || dig(wl, "oauth") != true {
+	if asJSON(dig(wl, "ips")) != `["10.0.0.0/8",5,"10.0.0.0/33",true," 10.1.2.3"]` || dig(wl, "oauth") != true {
 		t.Errorf("whitelist: %s", asJSON(wl))
 	}
 	for _, path := range []string{"/value/mt/whitelist/ips/1", "/value/mt/whitelist/ips/2", "/value/mt/whitelist/ips/3", "/value/mt/whitelist/ips/4"} {
@@ -44,10 +44,10 @@ func TestCustomRegistryWhitelistEntries(t *testing.T) {
 	}
 	noEntryText(t, findings)
 
-	// only entries that are not strings: no whitelist match, as in Node.js
+	// only entries that are not strings: kept, reported (no whitelist match: TestMTWhitelistEntriesNotStrings)
 	findings, ok, out = readDoc(t, "custom_registry", CustomRegistry, fmtDoc(gatewayBase,
 		`"mt":{"whitelist":{"ips":[5,true],"oauth":true}}`))
-	if !ok || asJSON(dig(out, "value", "mt", "whitelist", "ips")) != `[]` || dig(out, "value", "mt", "whitelist", "oauth") != true {
+	if !ok || asJSON(dig(out, "value", "mt", "whitelist", "ips")) != `[5,true]` || dig(out, "value", "mt", "whitelist", "oauth") != true {
 		t.Errorf("only entries that are not strings: %v %+v %s", ok, findings, asJSON(out))
 	}
 	if !has(findings, "/value/mt/whitelist/ips/0", ReadAsNode) || !has(findings, "/value/mt/whitelist/ips/1", ReadAsNode) {

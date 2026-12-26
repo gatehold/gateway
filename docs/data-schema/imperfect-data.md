@@ -51,6 +51,7 @@ A package that could not be read is cached for a minute (`UnreadableTTL`), so a 
 | `tenants` | `applications[].acl`: not an object (`null`, `false`, a string) | no override: the package's ACL applies | soajs.core.modules soajs.core/provision/mongo.js:335-350 |
 | `tenants` | `applications[].acl_all_env` as stored | ignored: Node.js makes it from `acl` | soajs.core.modules soajs.core/provision/mongo.js:335 |
 | `tenants` | `extKeys[].device`, `geo`: `{}` or missing | no restriction, as `null` | mw/mt/utils.js:416-427, 446-490 |
+| `tenants` | `extKeys[].geo.allow`, `deny`: an entry that is not a string, or not an address the Node.js matcher reads | read as it is, the entry matches no address; reported by its index (read-as-node), never by its text | mw/mt/utils.js:40-60, 387-395 |
 | `tenants` | `extKeys[].expDate`: missing | never expires | soajs.core.modules soajs.provision/index.js:56 |
 | `tenants` | `locked` | `!!locked` | soajs.core.modules soajs.core/provision/mongo.js:310 |
 | `tenants` | `oauth.disabled` | truthiness, as `0` or `1` | mw/mt/utils.js:559 |
@@ -72,6 +73,7 @@ A package that could not be read is cached for a minute (`UnreadableTTL`), so a 
 | `custom_registry` `gateway` | `traffic.ip2ban`: not a list; an address that is not a string | no ban; never matches | mw/ip2ban/index.js:43 |
 | `custom_registry` `gateway` | `traffic.model`, `traffic.throttling`: any shape | as Node.js reads them: an unknown model turns throttling off; a service entry that is not an object, or whose strategy is not a name, gives no override or no throttling; `apis` not a list applies to every API | mw/traffic/index.js:150-185 |
 | `custom_registry` `gateway` | `mt.whitelist.ips`: not a list; `acl`, `oauth`, kept as stored | no whitelist; truthiness | mw/mt/utils.js:269-291 |
+| `custom_registry` `gateway` | `mt.whitelist.ips`: an entry that is not a string; an entry that is not an address the Node.js matcher reads | kept as it is, it matches no address; reported by its index (read-as-node), never by its text | mw/mt/utils.js:40-60, 252-263 |
 | `custom_registry` `gateway` | `oauth.deviceIdCheck`, kept as stored | on unless `false` | mw/oauth/index.js:54-60 |
 | `environment` | `services.controller.authorization` | truthiness; dumped as stored | mw/gotoService/redirectToService.js:306 |
 | `environment` | `services.config.awareness.autoRegisterService` | truthiness; dumped as stored | modules/registry/index.js:428 |

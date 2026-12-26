@@ -22,6 +22,9 @@ on:
       - 'internal/middleware/testdata/ipmatch_node.*'
       - '.github/workflows/conformance-record.yml'
 
+permissions:
+  contents: read
+
 env:
   NODE_CONTROLLER_TAG: '4.3.42'
 
