@@ -21,8 +21,17 @@ type uracStore struct {
 }
 
 func (s *uracStore) FindUser(_ context.Context, filter bson.M) (map[string]interface{}, error) {
-	u, ok := s.users[filter["username"].(string)]
-	if !ok {
+	var u map[string]interface{}
+	if id, ok := filter["_id"].(interface{ Hex() string }); ok {
+		for _, x := range s.users {
+			if x["_id"] == id.Hex() {
+				u = x
+			}
+		}
+	} else {
+		u = s.users[filter["username"].(string)]
+	}
+	if u == nil {
 		return nil, nil
 	}
 	raw, _ := json.Marshal(u)
@@ -73,8 +82,8 @@ func runUrac(t *testing.T, c uracCase) (*httptest.ResponseRecorder, *SOAJSContex
 		}}},
 	}}
 	users := &uracStore{users: map[string]map[string]interface{}{
-		"active": jsonDoc(`{"_id":"u1","username":"active","email":"now@x.io","status":"active","tenant":{"id":"tenant-id","code":"TCODE"},"groups":["g"],"config":{"keys":{"ikey":{"config":{"svc":{"user":true},"commonFields":{"shared":"user"}}}}},"profile":{}}`),
-		"paused": jsonDoc(`{"_id":"u2","username":"paused","status":"inactive","tenant":{"id":"tenant-id","code":"TCODE"},"groups":[],"config":{},"profile":{}}`),
+		"active": jsonDoc(`{"_id":"6a0e000000000000000000ab","username":"active","email":"now@x.io","status":"active","tenant":{"id":"tenant-id","code":"TCODE"},"groups":["g"],"config":{"keys":{"ikey":{"config":{"svc":{"user":true},"commonFields":{"shared":"user"}}}}},"profile":{}}`),
+		"paused": jsonDoc(`{"_id":"6a0e000000000000000000ac","username":"paused","status":"inactive","tenant":{"id":"tenant-id","code":"TCODE"},"groups":[],"config":{},"profile":{}}`),
 	}}
 	driver := urac.NewDriverWithStore(users, zap.NewNop())
 	env := c.env
@@ -85,11 +94,16 @@ func runUrac(t *testing.T, c uracCase) (*httptest.ResponseRecorder, *SOAJSContex
 	if clientID == "" {
 		clientID = "tenant-id"
 	}
+	// the token carries the user's id, as OAuth sets it; ghost's id is not stored
+	tokenID := "6a0e000000000000000000ff"
+	if u, ok := users.users[c.username]; ok {
+		tokenID = u["_id"].(string)
+	}
 	token := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			params := GetSOAJSContext(r.Context()).Controller.ServiceParams
 			params.OAuthToken = &types.AccessToken{ClientID: clientID, Env: env, Expires: time.Now().Add(time.Hour), User: map[string]interface{}{
-				"id": "6a0e000000000000000000ab", "username": c.username, "loginMode": "urac", "email": c.email,
+				"id": tokenID, "username": c.username, "loginMode": "urac", "email": c.email,
 				"tenant": map[string]interface{}{"id": "tenant-id", "code": "TCODE"},
 			}}
 			next.ServeHTTP(w, r)
