@@ -181,6 +181,16 @@ func TestTenantApplicationACL(t *testing.T) {
 	dropped("version-level apis", `"acl":{"dev":{"svc":{"1":{"access":true,"apis":{}}}}},`)
 	dropped("version access as groups", `"acl":{"svc":{"1":{"access":["g"]}}},`)
 	dropped("API access as groups, not restricted", `"acl":{"dev":{"svc":{"1":{"access":true,"get":{"apis":{"/a":{"access":["g"]}}}}}}},`)
+	dropped("method-level apisRegExp", `"acl":{"dev":{"svc":{"1":{"access":true,"get":{"apis":{},"apisRegExp":[]}}}}},`)
+
+	// apisPermission on a method is read, as Node.js reads it (mw/keyACL/index.js:88-93)
+	findings, out = kept("method apisPermission", `"acl":{"dev":{"svc":{"1":{"access":true,"apisPermission":"restricted",
+		"get":{"apis":{"/a":{"access":["g"]},"/b":{"access":true}}},"post":{"apisPermission":"open","apis":{}}}}}},`)
+	if dig(out, "applications", 1, "acl", "dev", "svc", "1", "post", "apisPermission") != "" ||
+		!has(findings, "/applications/1/acl/dev/svc/1/post/apisPermission", ReadAsNode) ||
+		dig(out, "applications", 1, "acl", "dev", "svc", "1", "get", "apis", "/a") != nil {
+		t.Errorf("method apisPermission: %s %+v", asJSON(out), findings)
+	}
 }
 
 func hasAction(findings []Finding, action Action) bool {
@@ -285,7 +295,6 @@ func TestProductOldShapes(t *testing.T) {
 		"service-level access":      `"svc":{"access":true}`,
 		"version-level apis":        `"svc":{"1":{"access":true,"apis":{"/a":{"access":true}}}}`,
 		"method-level apisRegExp":   `"svc":{"1":{"access":true,"get":{"apis":{},"apisRegExp":[]}}}`,
-		"method apisPermission":     `"svc":{"1":{"access":true,"get":{"apis":{},"apisPermission":"restricted"}}}`,
 		"version access as groups":  `"svc":{"1":{"access":["admin"],"get":{"apis":{}}}}`,
 		"api access as groups open": `"svc":{"1":{"access":false,"get":{"apis":{"/a":{"access":["admin"]}}}}}`,
 	} {
@@ -301,6 +310,40 @@ func TestProductOldShapes(t *testing.T) {
 	if !ok || dig(out, "packages", 0, "acl", "dev", "svc", "1", "get", "apis", "/a") != nil ||
 		dig(out, "packages", 0, "acl", "dev", "svc", "1", "get", "apis", "/b") == nil || !has(findings, "/packages/0/acl/dev/svc/1/get/apis/~1a", OldShape) {
 		t.Errorf("restricted: %v %+v", ok, findings)
+	}
+}
+
+// apisPermission on a method is that method's, else the version's (mw/keyACL/index.js:88-93,
+// mw/mt/utils.js:328-331): kept, "restricted" as is and any other value as "" (not restricted, and
+// still the method's own), and it decides whether a broken API rule of the method is left out alone.
+func TestProductMethodAPIsPermission(t *testing.T) {
+	acl := `"svc":{"1":{"access":true,
+		"get":{"apisPermission":"restricted","apis":{"/a":{"access":["admin"]},"/b":{"access":true}}},
+		"post":{"apisPermission":true,"apis":{}}}},
+		"rs":{"1":{"access":true,"apisPermission":"restricted","post":{"apisPermission":"open","apis":{}}}}`
+	findings, ok, out := readDoc(t, "products", Products, fmtDoc(productBase, acl))
+	if !ok {
+		t.Fatalf("read: %+v", findings)
+	}
+	svc := dig(out, "packages", 0, "acl", "dev", "svc", "1")
+	if svc == nil || has(findings, "/packages/0/acl/dev/svc", OldShape) {
+		t.Fatalf("a method's apisPermission is no old shape: %s %+v", asJSON(out), findings)
+	}
+	if dig(svc, "get", "apisPermission") != "restricted" || dig(svc, "get", "apis", "/a") != nil || dig(svc, "get", "apis", "/b") == nil ||
+		!has(findings, "/packages/0/acl/dev/svc/1/get/apis/~1a", OldShape) {
+		t.Errorf("under a restricted method only the broken rule is left out: %s %+v", asJSON(svc), findings)
+	}
+	if dig(svc, "post", "apisPermission") != "" || !has(findings, "/packages/0/acl/dev/svc/1/post/apisPermission", ReadAsNode) {
+		t.Errorf("a method apisPermission that is not \"restricted\" is read as \"\": %s %+v", asJSON(svc), findings)
+	}
+	if dig(out, "packages", 0, "acl", "dev", "rs", "1", "post", "apisPermission") != "" || dig(out, "packages", 0, "acl", "dev", "rs", "1", "apisPermission") != "restricted" {
+		t.Errorf("\"open\" on a method stays the method's under a restricted version: %s", asJSON(out))
+	}
+	// a method "open" under a restricted version is not restricted: a broken rule there leaves out the service
+	findings, ok, out = readDoc(t, "products", Products, fmtDoc(productBase,
+		`"svc":{"1":{"access":true,"apisPermission":"restricted","post":{"apisPermission":"open","apis":{"/a":{"access":["admin"]}}}}},"other":{"1":{"access":true}}`))
+	if !ok || dig(out, "packages", 0, "acl", "dev", "svc") != nil || !has(findings, "/packages/0/acl/dev/svc", OldShape) {
+		t.Errorf("not restricted by its method: %v %s %+v", ok, asJSON(out), findings)
 	}
 }
 

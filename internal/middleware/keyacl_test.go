@@ -116,3 +116,37 @@ func TestKeyACLApplicationACL(t *testing.T) {
 		t.Errorf("a service the application does not list falls back to the package: %+v", params.ACL)
 	}
 }
+
+// apisPermission on a method is the method's, else the version's, in both directions
+// (mw/keyACL/index.js:88-93, mw/mt/utils.js:328-331); the reader leaves a value that is not
+// "restricted" as "" on the method, so it still overrides a restricted version.
+func TestKeyFinalACLMethodAPIsPermission(t *testing.T) {
+	listed := map[string]interface{}{"apis": map[string]interface{}{"/listed": map[string]interface{}{"access": false}}}
+	with := func(m map[string]interface{}, perm interface{}) map[string]interface{} {
+		out := map[string]interface{}{"apis": m["apis"]}
+		if perm != nil {
+			out["apisPermission"] = perm
+		}
+		return out
+	}
+	tests := []struct {
+		name    string
+		version map[string]interface{}
+		method  string
+		path    string
+		code    int
+	}{
+		{"restricted method, version not, unlisted", map[string]interface{}{"access": false, "get": listed, "post": with(listed, "restricted")}, "post", "/unlisted", 159},
+		{"restricted method, version not, listed", map[string]interface{}{"access": false, "get": listed, "post": with(listed, "restricted")}, "post", "/listed", 0},
+		{"restricted method, another method unlisted", map[string]interface{}{"access": false, "get": listed, "post": with(listed, "restricted")}, "get", "/unlisted", 0},
+		{"open method, restricted version, unlisted", map[string]interface{}{"access": false, "apisPermission": "restricted", "get": listed, "post": with(listed, "")}, "post", "/unlisted", 0},
+		{"open method, restricted version, another method unlisted", map[string]interface{}{"access": false, "apisPermission": "restricted", "get": listed, "post": with(listed, "")}, "get", "/unlisted", 159},
+		{"restricted version, method without one, unlisted", map[string]interface{}{"access": false, "apisPermission": "restricted", "post": listed}, "post", "/unlisted", 159},
+	}
+	for _, tt := range tests {
+		params := &types.ServiceParams{ACL: keyFinalACL(tt.version, tt.method), URLInfo: &types.URLInfo{ServicePath: tt.path}}
+		if code := apiCheck(params, false); code != tt.code {
+			t.Errorf("%s: code %d, want %d", tt.name, code, tt.code)
+		}
+	}
+}
