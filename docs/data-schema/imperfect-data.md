@@ -57,6 +57,7 @@ A package that could not be read is cached for a minute (`UnreadableTTL`), so a 
 | `tenants`, `products` | `_TTL`: a numeric string; anything else not a number | its number; reloaded after a minute (Node.js: a NaN `_TTL` is never fresh) | soajs.core.modules soajs.provision/index.js:201-205 |
 | `products` | a version's `access`: missing or not a boolean | `false` when missing, else truthiness | mw/mt/utils.js:848 |
 | `products` | a version's `apisPermission`: anything but `"restricted"` | not restricted | mw/mt/utils.js:214, 883 |
+| `products` | a method's `apisPermission` that is not a string | `""`: not restricted, and still the method's own, so it lifts a restricted version for that method | mw/keyACL/index.js:88-93, mw/mt/utils.js:197 |
 | `products` | a method: `null`, `false`, `0`, `""` | no method level | mw/keyACL/index.js:74 |
 | `products` | a version without any method | the version's `access` for every API of the version | mw/keyACL/index.js:96-97; mw/mt/utils.js:883-893 |
 | `products` | a method without `apis` | no API rules | mw/keyACL/index.js:79 |
@@ -92,7 +93,7 @@ A package that could not be read is cached for a minute (`UnreadableTTL`), so a 
 | `tenants` | in an application's own `acl`: a list, an entry that is not an object, or any of the `products` shapes below in one of its service ACLs | the application, never the override alone (the package's ACL, which may be wider, would apply) | mw/keyACL/index.js:26-44 |
 | `products` | `access`, `apis`, `apisRegExp` or `apisPermission` directly under a service (no versions) | the service ACL | mw/keyACL/index.js:34-44 |
 | `products` | `apis` or `apisRegExp` at the version level | the service ACL | mw/keyACL/index.js:97 |
-| `products` | `apisPermission` or `apisRegExp` at the method level | the service ACL | mw/keyACL/index.js:85-92 |
+| `products` | `apisRegExp` at the method level | the service ACL | mw/keyACL/index.js:85-87 |
 | `products` | a version's `access` as a list of groups | the service ACL | mw/mt/utils.js:853-863 |
 | `products` | an API rule's `access` as a list of groups | the rule under `restricted`, else the service ACL | mw/mt/utils.js:232-243 |
 | `custom_registry` `urac` | `masterCode`, `dbCodes` | the entry | |

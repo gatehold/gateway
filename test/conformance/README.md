@@ -32,7 +32,7 @@ NODE_CONTROLLER_DIR=/path/to/soajs.controller test/conformance/run.sh node -reco
 test/conformance/run.sh node    # check the recording is stable
 ```
 
-`NODE_CONTROLLER_DIR` is a checkout of `soajs.controller` with its `node_modules` installed. The golden files in this repository were recorded from 4.3.30, and those of the application ACL cases (`app_acl_*`, `soajs_acl_app_*`, and the conform version 2 they add to `maintenance_awareness_stat` and `maintenance_reload_registry`) from 4.3.42. The harness compares the maintenance answers without the gateway's own version.
+`NODE_CONTROLLER_DIR` is a checkout of `soajs.controller` with its `node_modules` installed. The golden files in this repository were recorded from 4.3.30, and those of the application ACL cases (`app_acl_*`, `soajs_acl_app_*`, and the conform version 2 they add to `maintenance_awareness_stat` and `maintenance_reload_registry`) from 4.3.42, as are those of the route order and method apisPermission cases (`acl_route_order_*`, `acl_method_permission_*`). The harness compares the maintenance answers without the gateway's own version.
 
 ## Adding a case
 

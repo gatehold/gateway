@@ -28,17 +28,22 @@ func KeyACL() Middleware {
 			}
 			// the application's own ACL first, then the package's, per service
 			// (mw/keyACL/index.js:26-33)
-			serviceACL, _ := soajsCtx.Key.Application.ACL[params.URLInfo.ServiceName].(map[string]interface{})
+			service := params.URLInfo.ServiceName
+			serviceACL, _ := soajsCtx.Key.Application.ACL[service].(map[string]interface{})
+			order := soajsCtx.Key.Application.ACLOrder
 			if serviceACL == nil {
-				serviceACL, _ = params.Package.ACL[params.URLInfo.ServiceName].(map[string]interface{})
+				serviceACL, _ = params.Package.ACL[service].(map[string]interface{})
+				order = params.Package.Order
 			}
 			if serviceACL == nil {
 				next.ServeHTTP(w, r)
 				return
 			}
 			var versionACL map[string]interface{}
+			versionKey := ""
 			if params.URLInfo.ServiceVersion != "" {
-				versionACL, _ = serviceACL[sanitizeVersion(params.URLInfo.ServiceVersion)].(map[string]interface{})
+				versionKey = sanitizeVersion(params.URLInfo.ServiceVersion)
+				versionACL, _ = serviceACL[versionKey].(map[string]interface{})
 				if versionACL == nil {
 					WriteCode(w, 154)
 					return
@@ -52,18 +57,24 @@ func KeyACL() Middleware {
 				}
 				if latest != "" {
 					params.URLInfo.ServiceVersion = unsanitizeVersion(latest)
+					versionKey = latest
 					versionACL, _ = serviceACL[latest].(map[string]interface{})
 				}
 			}
-			params.ACL = keyFinalACL(versionACL, strings.ToLower(r.Method))
+			method := strings.ToLower(r.Method)
+			params.ACL = keyFinalACL(versionACL, method, order.Routes(service, versionKey, method))
 			next.ServeHTTP(w, r)
 		})
 	}
 }
 
-// keyFinalACL is the final ACL of a version ACL for a method. Routes with path parameters are
-// matched in route order, the last match winning, as Node.js does in document order.
-func keyFinalACL(versionACL map[string]interface{}, method string) *types.FinalACL {
+// keyFinalACL is the final ACL of a version ACL for a method (mw/keyACL/index.js:76-96): the
+// version's access, the method's apisPermission else the version's, and the method's APIs.
+// stored is the stored order of the method's routes: routes with path parameters go into
+// APIsRegExp in reverse stored order, as Node.js builds apisRegExp, so with the last match winning
+// the first matching route in stored order applies. Routes the order does not name (none, when it
+// is known) come after it, sorted.
+func keyFinalACL(versionACL map[string]interface{}, method string, stored []string) *types.FinalACL {
 	if versionACL == nil {
 		return nil
 	}
@@ -71,13 +82,13 @@ func keyFinalACL(versionACL map[string]interface{}, method string) *types.FinalA
 	final.Access, _ = versionACL["access"].(bool)
 	final.APIsPermission, _ = versionACL["apisPermission"].(string)
 	methodACL, _ := versionACL[method].(map[string]interface{})
-	apis, _ := methodACL["apis"].(map[string]interface{})
-	routes := make([]string, 0, len(apis))
-	for route := range apis {
-		routes = append(routes, route)
+	if perm, has := methodACL["apisPermission"]; has {
+		final.APIsPermission, _ = perm.(string)
 	}
-	sort.Strings(routes)
-	for _, route := range routes {
+	apis, _ := methodACL["apis"].(map[string]interface{})
+	routes := storedOrder(apis, stored)
+	for i := len(routes) - 1; i >= 0; i-- {
+		route := routes[i]
 		r, _ := apis[route].(map[string]interface{})
 		api := &types.ACLAPI{Route: route}
 		api.Access, _ = r["access"].(bool)
@@ -97,6 +108,27 @@ func keyFinalACL(versionACL map[string]interface{}, method string) *types.FinalA
 		final.APIs[route] = api
 	}
 	return final
+}
+
+// storedOrder are the routes of apis in stored order; those stored does not name come after,
+// sorted, so that they never take precedence over a stored route.
+func storedOrder(apis map[string]interface{}, stored []string) []string {
+	known := make(map[string]bool, len(stored))
+	ordered := make([]string, 0, len(apis))
+	for _, route := range stored {
+		if _, has := apis[route]; has && !known[route] {
+			known[route] = true
+			ordered = append(ordered, route)
+		}
+	}
+	var rest []string
+	for route := range apis {
+		if !known[route] {
+			rest = append(rest, route)
+		}
+	}
+	sort.Strings(rest)
+	return append(ordered, rest...)
 }
 
 // sanitizeVersion and unsanitizeVersion turn the first "." of a version into "x" and back, as

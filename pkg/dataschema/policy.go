@@ -343,7 +343,7 @@ func prepareServiceACL(r *Reading, svcPath, unit []string) bool {
 			delete(version, "apisPermission")
 			r.ReadAs(with(vPath, "apisPermission"), "soajs.controller mw/mt/utils.js:214, 883 (only \"restricted\" restricts)")
 		}
-		restricted := version["apisPermission"] == "restricted"
+		versionRestricted := version["apisPermission"] == "restricted"
 		for _, m := range aclMethods {
 			mv, has := version[m]
 			if !has {
@@ -359,11 +359,20 @@ func prepareServiceACL(r *Reading, svcPath, unit []string) bool {
 			if !isMethod {
 				continue
 			}
-			for _, old := range []string{"apisPermission", "apisRegExp"} {
-				if _, has := method[old]; has {
-					r.Drop(unit, "soajs.controller mw/keyACL/index.js:85-92 (method-level "+old+")", OldShape)
-					return false
+			if _, has := method["apisRegExp"]; has {
+				r.Drop(unit, "soajs.controller mw/keyACL/index.js:85-87 (method-level apisRegExp)", OldShape)
+				return false
+			}
+			// apisPermission on a method is the method's, else the version's, and only "restricted"
+			// restricts: another string is kept (not restricted, and still the method's own, so it
+			// lifts a restricted version), any other value is read as ""
+			restricted := versionRestricted
+			if perm, has := method["apisPermission"]; has {
+				if _, isString := perm.(string); !isString {
+					method["apisPermission"] = ""
+					r.ReadAs(with(mPath, "apisPermission"), "soajs.controller mw/keyACL/index.js:88-93, mw/mt/utils.js:197 (a method's apisPermission is the method's; only \"restricted\" restricts)")
 				}
+				restricted = perm == "restricted"
 			}
 			if !Truthy(method["apis"]) {
 				method["apis"] = map[string]interface{}{}
@@ -427,9 +436,13 @@ func productUnit(r *Reading, path []string) []string {
 			if len(path) == 4 {
 				return cut(path, 4)
 			}
-			// packages/i/acl/env/service/version/method/apis/route/...
+			// packages/i/acl/env/service/version/method/apis/route/...: restricted by the
+			// method's apisPermission, else the version's
 			if len(path) >= 9 && path[7] == "apis" {
-				perm, _ := r.Get(with(cut(path, 6), "apisPermission")...)
+				perm, has := r.Get(with(cut(path, 7), "apisPermission")...)
+				if !has {
+					perm, _ = r.Get(with(cut(path, 6), "apisPermission")...)
+				}
 				if perm == "restricted" {
 					return cut(path, 9)
 				}

@@ -43,6 +43,8 @@ type KeyApplication struct {
 	// application's acl as stored. Both are read as soajs.core provision getKeyFromDb reads them.
 	ACL       map[string]interface{} `json:"-"`
 	ACLAllEnv map[string]interface{} `json:"-"`
+	// ACLOrder is the stored order of ACL's routes.
+	ACLOrder ACLOrder `json:"-"`
 }
 
 // TenantOauth is a tenant's oauth settings (tenants.oauth).
