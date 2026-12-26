@@ -1,7 +1,7 @@
 {
   "name": "gateway",
   "description": "Gatehold gateway: multi-tenant API gateway in Go, compatible with SOAJS",
-  "version": "4.4.46",
+  "version": "4.4.47",
   "author": {
     "name": "Gatehold"
   },
