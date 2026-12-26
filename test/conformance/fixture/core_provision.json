@@ -460,6 +460,8 @@
         "mt": {
           "whitelist": {
             "ips": [
+              "10.0.0.0/33",
+              " 10.1.2.3",
               "198.51.100.0/24",
               "192.0.2.10",
               "::ffff:100.64.1.0/120",
@@ -512,6 +514,15 @@
                 "agent"
               ]
             }
+          }
+        },
+        "mt": {
+          "whitelist": {
+            "ips": [
+              "10.0.0.0/33",
+              " 10.1.2.3"
+            ],
+            "oauth": true
           }
         }
       }
@@ -1706,6 +1717,71 @@
                       "192.0.2.10",
                       "::ffff:100.64.1.0/120",
                       "2001:db8:aaaa::/48"
+                    ]
+                  },
+                  "expDate": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "appId": {
+            "$oid": "6a0e0000000000000000aa09"
+          },
+          "product": "CONF",
+          "package": "CONF_DEFAULT",
+          "description": "Application whose extKeys carry geo lists with entries the Node.js matcher does not read, next to readable ones",
+          "_TTL": 21600000,
+          "keys": [
+            {
+              "key": "1e1e2f3a4b5c6d7e8f90a1b2c3d4e5f6",
+              "config": {
+                "dev": {
+                  "conform": {}
+                }
+              },
+              "extKeys": [
+                {
+                  "extKey": "5bbf311a30f4acaec52b7472be854cc9187fce90acaf5a26cc57452d10e65fd383e441193c41d0920d2a8e63aec4a497735057817c83990c11b65904d2be704d545a0b6e68f49d3e0e0c5bba5a6fbdc5a1419cf555a0b98667a926f9adaad72f",
+                  "env": "DEV",
+                  "label": "conformance geo deny with unread entries",
+                  "device": null,
+                  "geo": {
+                    "deny": [
+                      "10.0.0.0/33",
+                      " 10.1.2.3",
+                      5,
+                      "192.0.2.10"
+                    ]
+                  },
+                  "expDate": null
+                },
+                {
+                  "extKey": "5bbf311a30f4acaec52b7472be854cc99cec84934634eca590d4242df0de6cc4f0e787946a84aad61df8c47962efc56d858d21e15017a3fe6a2beb88142b08503357e9318901bc6e8325eeb575cfdbf0e9572c1dbb2f95eb2a6609d03b087da5",
+                  "env": "DEV",
+                  "label": "conformance geo allow with unread entries",
+                  "device": null,
+                  "geo": {
+                    "allow": [
+                      "10.0.0.0/33",
+                      " 10.1.2.3",
+                      5,
+                      "192.0.2.10"
+                    ]
+                  },
+                  "expDate": null
+                },
+                {
+                  "extKey": "5bbf311a30f4acaec52b7472be854cc97a3de38d36379a57290d7832b31a1ab18b3b524df54368f5b96a2cdf2839109a1e821a53ea6c0123eaf616be5ff29f07e412707f44fdf3e6e8cfe693d545768a130121c7ac480ecddfe60833eea2d0b6",
+                  "env": "DEV",
+                  "label": "conformance geo allow with unread entries only",
+                  "device": null,
+                  "geo": {
+                    "allow": [
+                      "10.0.0.0/33",
+                      " 10.1.2.3",
+                      5
                     ]
                   },
                   "expDate": null
