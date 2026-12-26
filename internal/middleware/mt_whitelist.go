@@ -5,7 +5,7 @@ import (
 	"net/netip"
 	"strings"
 
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 // MTWhitelistConfig holds MT whitelist configuration

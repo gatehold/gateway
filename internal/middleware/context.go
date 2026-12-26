@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/gatehold/gateway/internal/config"
+	"github.com/gatehold/gateway/pkg/types"
+	"github.com/gatehold/gateway/pkg/urac"
 	"github.com/google/uuid"
-	"github.com/soajs/soajs.controller.go/internal/config"
-	"github.com/soajs/soajs.controller.go/pkg/types"
-	"github.com/soajs/soajs.controller.go/pkg/urac"
 	"go.uber.org/zap"
 )
 

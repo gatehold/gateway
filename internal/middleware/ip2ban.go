@@ -3,9 +3,9 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/soajs/soajs.controller.go/pkg/lib"
-	"github.com/soajs/soajs.controller.go/pkg/registry"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/lib"
+	"github.com/gatehold/gateway/pkg/registry"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 // IP2BanWithRegistry answers 403 {"status":403,"msg":"banned"} when the client IP is one of the

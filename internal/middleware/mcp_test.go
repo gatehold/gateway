@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 // mcpVectors are outputs of the Node.js functions (testdata/mcp_vectors.json, made with Node.js

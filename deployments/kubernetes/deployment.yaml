@@ -27,7 +27,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: controller
-          image: soajsorg/gateway-go:latest
+          image: ghcr.io/gatehold/gateway:latest
           imagePullPolicy: Always
           ports:
             - name: http

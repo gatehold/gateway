@@ -9,8 +9,8 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.uber.org/zap"
 
-	"github.com/soajs/soajs.controller.go/pkg/dataschema"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/dataschema"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 func newTestProvision() *MongoProvision {

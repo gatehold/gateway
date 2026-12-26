@@ -3,9 +3,9 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/soajs/soajs.controller.go/pkg/provision"
-	"github.com/soajs/soajs.controller.go/pkg/registry"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/provision"
+	"github.com/gatehold/gateway/pkg/registry"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 // MT is the multi-tenant middleware before OAuth, as in Node.js (mw/mt/index.js and the first

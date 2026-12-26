@@ -1,4 +1,4 @@
-module github.com/soajs/soajs.controller.go
+module github.com/gatehold/gateway
 
 go 1.26.0
 

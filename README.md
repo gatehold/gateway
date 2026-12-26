@@ -1,9 +1,11 @@
-# SOAJS Controller (Go)
+# Gatehold gateway
 
 [![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat&logo=go)](https://go.dev/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
-The SOAJS API gateway written in Go. The Node.js gateway, [soajs.controller](https://github.com/soajs/soajs.controller) 4.3.30, is its specification. The Go gateway reads the same profile and the same databases, and answers requests as that gateway does.
+A multi-tenant API gateway in Go: tenants, keys, ACLs, OAuth and users in front of your services. SOAJS uses it as its Go gateway. It reads the SOAJS profile and data schema and serves SOAJS services, and the Node.js SOAJS gateway, [soajs.controller](https://github.com/soajs/soajs.controller) 4.3.30, is its specification: it answers requests as that gateway does.
+
+**Image:** `ghcr.io/gatehold/gateway` (`latest`, `<version>` and `<major>.x` tags, linux/amd64 and linux/arm64). New releases are published here only.
 
 **Status:**
 - Every area of the Node.js gateway is ported:
@@ -79,7 +81,7 @@ How a request goes through the gateway: [docs/architecture.md](docs/architecture
 
 | Path | |
 |---|---|
-| `cmd/controller` | The gateway. |
+| `cmd/controller` | The gateway (the binary keeps its `controller` name, as SOAJS deployments expect). |
 | `cmd/schemacheck` | Checks a database against the data schema (field names and types only). |
 | `internal/` | The gateway's packages: middleware, registry, provision, awareness, urac, server. |
 | `pkg/` | Types, the mongo client, key decryption, logging, version. |

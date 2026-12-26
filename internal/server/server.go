@@ -8,9 +8,9 @@ import (
 	"os/signal"
 	"time"
 
+	"github.com/gatehold/gateway/internal/awareness"
+	"github.com/gatehold/gateway/internal/config"
 	"github.com/go-chi/chi/v5"
-	"github.com/soajs/soajs.controller.go/internal/awareness"
-	"github.com/soajs/soajs.controller.go/internal/config"
 	"go.uber.org/zap"
 )
 

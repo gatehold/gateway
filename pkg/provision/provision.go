@@ -12,12 +12,12 @@ import (
 	drv "go.mongodb.org/mongo-driver/mongo"
 	"go.uber.org/zap"
 
-	"github.com/soajs/soajs.controller.go/pkg/dataschema"
-	"github.com/soajs/soajs.controller.go/pkg/mongo"
-	"github.com/soajs/soajs.controller.go/pkg/registry"
-	"github.com/soajs/soajs.controller.go/pkg/security"
-	"github.com/soajs/soajs.controller.go/pkg/soajserr"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/dataschema"
+	"github.com/gatehold/gateway/pkg/mongo"
+	"github.com/gatehold/gateway/pkg/registry"
+	"github.com/gatehold/gateway/pkg/security"
+	"github.com/gatehold/gateway/pkg/soajserr"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 // Provision resolves keys, packages and tenants, as the Node.js soajs.provision does: from a cache

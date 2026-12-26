@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/soajs/soajs.controller.go/pkg/provision"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/provision"
+	"github.com/gatehold/gateway/pkg/types"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.uber.org/zap"
 )
