@@ -473,7 +473,8 @@ func redirect(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, re
 	}
 	out, err := http.NewRequestWithContext(ctx, r.Method, target, body)
 	if err != nil {
-		soajsCtx.Log.Error(err.Error())
+		// the error text can carry the upstream URL with its query string: log a fixed message
+		soajsCtx.Log.Error("Unable to build the request to service [" + name + "@" + version + "]")
 		m.respond(135)
 		return
 	}
