@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"data\":{\"inject\":{\"application\":{\"appId\":\"6a0e0000000000000000aa09\",\"package\":\"CONF_DEFAULT\",\"product\":\"CONF\"},\"awareness\":{\"host\":\"127.0.0.1\",\"port\":24000},\"device\":\"Go-http-client/1.1\",\"geo\":{\"ip\":\"192.0.2.99\"},\"key\":{\"config\":{\"conform\":{}},\"eKey\":\"5bbf311a30f4acaec52b7472be854cc9187fce90acaf5a26cc57452d10e65fd383e441193c41d0920d2a8e63aec4a497735057817c83990c11b65904d2be704d545a0b6e68f49d3e0e0c5bba5a6fbdc5a1419cf555a0b98667a926f9adaad72f\",\"iKey\":\"1e1e2f3a4b5c6d7e8f90a1b2c3d4e5f6\"},\"package\":{},\"tenant\":{\"code\":\"CONF\",\"id\":\"6a0e00000000000000000001\",\"locked\":false,\"name\":\"Conformance tenant\",\"profile\":{},\"type\":\"product\"}},\"method\":\"GET\",\"path\":\"/public/hello\",\"query\":\"\"},\"result\":true}"
+}

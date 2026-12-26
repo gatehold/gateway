@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"github.com/gatehold/gateway/pkg/lib"
 	"github.com/gatehold/gateway/pkg/types"
 )
 
@@ -72,4 +73,10 @@ func getMTWhitelistConfig(regData *types.RegistryData) *MTWhitelistConfig {
 	config.OAuth = truthy(whitelist["oauth"])
 
 	return config
+}
+
+// matchIPPattern reports whether a client address matches an IP list entry, as the Node.js gateway
+// decides (lib.MatchIP).
+func matchIPPattern(clientIP, pattern string) bool {
+	return lib.MatchIP(clientIP, pattern)
 }

@@ -352,6 +352,48 @@
   {
     "api": "/private/hello",
     "appId": "6a0e000000000000000000a6",
+    "code": {
+      "$numberInt": "400"
+    },
+    "env": "dashboard",
+    "ip": "10.1.2.0",
+    "method": "GET",
+    "package": "DSBRD_DEFAULT",
+    "product": "DSBRD",
+    "service": "conform",
+    "status": {
+      "$numberInt": "400"
+    },
+    "tenant": {
+      "code": "DBTN",
+      "id": "6a0e00000000000000000002"
+    },
+    "version": "1"
+  },
+  {
+    "api": "/private/hello",
+    "appId": "6a0e000000000000000000a6",
+    "code": {
+      "$numberInt": "400"
+    },
+    "env": "dashboard",
+    "ip": "10.1.2.0",
+    "method": "GET",
+    "package": "DSBRD_DEFAULT",
+    "product": "DSBRD",
+    "service": "conform",
+    "status": {
+      "$numberInt": "400"
+    },
+    "tenant": {
+      "code": "DBTN",
+      "id": "6a0e00000000000000000002"
+    },
+    "version": "1"
+  },
+  {
+    "api": "/private/hello",
+    "appId": "6a0e000000000000000000a6",
     "env": "dashboard",
     "ip": "127.0.0.0",
     "method": "GET",

@@ -63,6 +63,10 @@ var vars = map[string]string{
 	// extKeys with geo rules: an allow list, a deny list
 	"KEY_GEO_ALLOW": "5bbf311a30f4acaec52b7472be854cc9c301cfa0e290a47ad90bf279c79a4450f278fd4889cc0b0abace53f1c75eb1fa240a41c1578a91ff0768db56d41de06370f87fe6a3e64980c3b5f3d6c799ac3a6315b296b21e6de9690d7a42d2bb8424",
 	"KEY_GEO_DENY":  "5bbf311a30f4acaec52b7472be854cc9cb199f502696c069c2c9ef5f1a37e34dcdb8a4a33e7c741f0020779b6a2959827cfb253c8e3c4fca8474b3fdb66a4c400e37f4560108a29d0a1e7de5e84333f82b869370307dce3ad4f14eddac89ed0b",
+	// extKeys whose geo lists hold entries the Node.js matcher does not read
+	"KEY_UNREAD_GEO_DENY":      "5bbf311a30f4acaec52b7472be854cc9187fce90acaf5a26cc57452d10e65fd383e441193c41d0920d2a8e63aec4a497735057817c83990c11b65904d2be704d545a0b6e68f49d3e0e0c5bba5a6fbdc5a1419cf555a0b98667a926f9adaad72f",
+	"KEY_UNREAD_GEO_ALLOW":     "5bbf311a30f4acaec52b7472be854cc99cec84934634eca590d4242df0de6cc4f0e787946a84aad61df8c47962efc56d858d21e15017a3fe6a2beb88142b08503357e9318901bc6e8325eeb575cfdbf0e9572c1dbb2f95eb2a6609d03b087da5",
+	"KEY_UNREADONLY_GEO_ALLOW": "5bbf311a30f4acaec52b7472be854cc97a3de38d36379a57290d7832b31a1ab18b3b524df54368f5b96a2cdf2839109a1e821a53ea6c0123eaf616be5ff29f07e412707f44fdf3e6e8cfe693d545768a130121c7ac480ecddfe60833eea2d0b6",
 	// keys of tenant CNFG's applications, with group access on overlapping path-parameter routes:
 	// restricted, not
 	"KEY_APP_GROUPS_R": "5bbf311a30f4acaec52b7472be854cc9241000150a7ae58ea2d906b9ec3f008eb072547cc3e6276bd1672ca7428de06e9abf069a4d6c065354ea3dc2087e5eb234c4268ce8bf101269f1610f8a990859deebf755d2d758516c0cfb095453cfad",
@@ -223,12 +227,26 @@ func TestConformance(t *testing.T) {
 				"tenants 6a0e00000000000000000004 /applications/0/keys/0/extKeys/0/device dropped piece",
 				"products 6a0e00000000000000000098 /packages/0/acl/dev/conform/1/get/apis/~1public~1hello/access read-as-node",
 				"marketplace 6a0e000000000000000000b4 /versions/0/interConnect read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/0/geo/deny/0 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/0/geo/deny/1 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/0/geo/deny/2 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/1/geo/allow/0 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/1/geo/allow/1 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/1/geo/allow/2 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/2/geo/allow/0 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/2/geo/allow/1 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/2/geo/allow/2 read-as-node",
+				"custom_registry 6a0e000000000000000000d1 /value/mt/whitelist/ips/0 read-as-node",
+				"custom_registry 6a0e000000000000000000d1 /value/mt/whitelist/ips/1 read-as-node",
+				"custom_registry 6a0e000000000000000000d1 /value/mt/whitelist/ips/2 read-as-node",
 			},
 			dashboardMaintenance: {
 				"custom_registry 6a0e000000000000000000d4 /value/gotoService/monitor dropped piece",
 				"users 6a0e0000000000000000009c /groupsConfig/allowedPackages/DSBRD data problem",
 				"users 6a0e0000000000000000009d /groupsConfig/allowedPackages/DSBRD data problem",
 				"groups 6a0e00000000000000000095 /config/allowedPackages/DSBRD fell back to key package",
+				"custom_registry 6a0e000000000000000000d4 /value/mt/whitelist/ips/0 read-as-node",
+				"custom_registry 6a0e000000000000000000d4 /value/mt/whitelist/ips/1 read-as-node",
 			},
 		}
 		for base, lines := range want {
@@ -264,7 +282,7 @@ func TestConformance(t *testing.T) {
 					t.Errorf("%s/schemaProblems lists %q: %s", base, l, body)
 				}
 			}
-			for _, secret := range []string{vars["KEY_BROKEN"], vars["KEY_CONSOLE"], "conformance oauth secret", "conformance fixture key"} {
+			for _, secret := range []string{vars["KEY_BROKEN"], vars["KEY_CONSOLE"], "conformance oauth secret", "conformance fixture key", "10.0.0.0/33", "10.1.2.3"} {
 				if strings.Contains(string(body), secret) {
 					t.Errorf("%s/schemaProblems shows a value", base)
 				}
