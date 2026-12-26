@@ -12,6 +12,7 @@ import (
 
 	"github.com/gatehold/gateway/pkg/types"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 func TestFinalACLOf(t *testing.T) {
@@ -76,7 +77,11 @@ func soajsProxyEnv(t *testing.T, prov *mockProvision, tenant *types.Tenant) (*pr
 		_, _ = w.Write([]byte("proxied"))
 	})
 	serve := func(req *http.Request) *httptest.ResponseRecorder {
-		handler := Context(zap.NewNop(), "test")(URL(nil)(GotoService(e.reg, e.aw, e.monitor(), prov, GatewayService{Name: "controller", Version: "1"})(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		log := e.log
+		if log == nil {
+			log = zap.NewNop()
+		}
+		handler := Context(log, "test")(URL(nil)(GotoService(e.reg, e.aw, e.monitor(), prov, GatewayService{Name: "controller", Version: "1"})(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ctx := GetSOAJSContext(r.Context())
 			ctx.Tenant = tenant
 			ctx.Controller.Gotoservice(w, r)
@@ -110,6 +115,27 @@ func TestSoajsProxy_ConsoleCall(t *testing.T) {
 	}
 	if body, _ := e.body.Load().(string); body != "body" {
 		t.Errorf("body %q", body)
+	}
+}
+
+// A remote call that fails is logged without the query the gateway built (access_token).
+func TestSoajsProxy_ErrorLogHasNoQuery(t *testing.T) {
+	e, serve := soajsProxyEnv(t, &mockProvision{}, nil)
+	core, logs := observer.New(zap.ErrorLevel)
+	e.log = zap.New(core)
+	e.reg.others = map[string]*types.RegistryData{"remote": {Protocol: "http", Domain: "127.0.0.1", Port: 1}}
+	req := httptest.NewRequest("GET", "/soajs/proxy?proxyRoute=%2Fx&extKey=remote-key&access_token=made-up-at", nil)
+	req.Header.Set("__env", "remote")
+	if rec := serve(req); !strings.Contains(rec.Body.String(), `"code":135`) {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	if logs.Len() == 0 {
+		t.Fatal("want an error entry")
+	}
+	for _, en := range logs.All() {
+		if !strings.HasPrefix(en.Message, "proxy: ") || strings.Contains(en.Message, "made-up-at") || strings.Contains(en.Message, "remote-key") {
+			t.Errorf("log: %q", en.Message)
+		}
 	}
 }
 

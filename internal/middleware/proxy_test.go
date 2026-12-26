@@ -17,6 +17,7 @@ import (
 	"github.com/gatehold/gateway/internal/awareness"
 	"github.com/gatehold/gateway/pkg/types"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 // mockAwarenessProxy implements awareness.Awareness for proxy tests
@@ -82,6 +83,7 @@ func boolPtr(b bool) *bool { return &b }
 // proxyEnv is a service on a test server, the registry and awareness that point to it.
 type proxyEnv struct {
 	mon      *Monitor
+	log      *zap.Logger
 	reg      *mockRegistryProxy
 	aw       *mockAwarenessProxy
 	port     int
@@ -134,7 +136,11 @@ func newProxyEnv(t *testing.T, handler http.HandlerFunc) *proxyEnv {
 
 // serve runs URL, GotoService, InjectObj and the gotoservice, as the gateway's chain does.
 func (e *proxyEnv) serve(req *http.Request) *httptest.ResponseRecorder {
-	handler := Context(zap.NewNop(), "test")(URL(nil)(GotoService(e.reg, e.aw, e.monitor(), &mockProvision{}, GatewayService{Name: "controller", Version: "1"})(InjectObj(e.reg, e.aw)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	log := e.log
+	if log == nil {
+		log = zap.NewNop()
+	}
+	handler := Context(log, "test")(URL(nil)(GotoService(e.reg, e.aw, e.monitor(), &mockProvision{}, GatewayService{Name: "controller", Version: "1"})(InjectObj(e.reg, e.aw)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := GetSOAJSContext(r.Context())
 		if ctx.Controller.Gotoservice == nil {
 			w.WriteHeader(299)
@@ -264,6 +270,55 @@ func TestRedirect_SimpleRTSAndErrors(t *testing.T) {
 	delete(e.reg.data.Services, "controller")
 	if rec := e.serve(httptest.NewRequest("GET", "/svc/x", nil)); !strings.Contains(rec.Body.String(), `"code":131`) {
 		t.Errorf("no controller: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+// TestRedirect_BuildErrorLogsNoURL: a request that cannot be built is logged with a fixed
+// message and the service name@version, never the upstream URL or its query string.
+func TestRedirect_BuildErrorLogsNoURL(t *testing.T) {
+	e := newProxyEnv(t, nil)
+	core, logs := observer.New(zap.ErrorLevel)
+	e.log = zap.New(core)
+	e.aw.hosts["svc:2"] = &types.HostInfo{Host: "bad host"}
+	rec := e.serve(httptest.NewRequest("GET", "/svc/x?token=made-up-secret", nil))
+	if !strings.Contains(rec.Body.String(), `"code":135`) {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	entries := logs.All()
+	if len(entries) != 1 {
+		t.Fatalf("want one error entry, got %d", len(entries))
+	}
+	if entries[0].Message != "Unable to build the request to service [svc@2]" {
+		t.Errorf("message: %q", entries[0].Message)
+	}
+	for _, en := range entries {
+		line := en.Message
+		for _, f := range en.Context {
+			line += " " + f.String
+		}
+		if strings.Contains(line, "made-up-secret") || strings.Contains(line, "bad host") {
+			t.Errorf("the log carries the upstream URL: %q", line)
+		}
+	}
+}
+
+// A service that does not answer is logged without the request's query (access_token).
+func TestRedirect_CallErrorLogsNoQuery(t *testing.T) {
+	e := newProxyEnv(t, nil)
+	core, logs := observer.New(zap.ErrorLevel)
+	e.log = zap.New(core)
+	e.reg.data.Services["svc"].Port = 1
+	rec := e.serve(httptest.NewRequest("GET", "/svc/x?access_token=made-up-at&key=made-up-key", nil))
+	if !strings.Contains(rec.Body.String(), `"code":135`) {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	if logs.Len() == 0 {
+		t.Fatal("want an error entry")
+	}
+	for _, en := range logs.All() {
+		if !strings.HasSuffix(en.Message, " with [svc@2]") || strings.Contains(en.Message, "made-up") {
+			t.Errorf("log: %q", en.Message)
+		}
 	}
 }
 
