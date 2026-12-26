@@ -1,0 +1,7 @@
+{
+  "status": 403,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"result\":false,\"errors\":{\"codes\":[155],\"details\":[{\"code\":155,\"message\":\"Geographic location forbidden\"}]}}"
+}

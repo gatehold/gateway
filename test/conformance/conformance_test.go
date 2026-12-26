@@ -60,6 +60,9 @@ var vars = map[string]string{
 	// keys of applications whose ACL has overlapping path-parameter routes, and apisPermission on a method
 	"KEY_APP_ORDER": "5bbf311a30f4acaec52b7472be854cc99ff6f9aa622b961b86332a87f5b8138b8857e6156518ff32ef987fdeacc1bcc15746ba0d7a8e2222d4369bdbbe3b931da696b378b3dbd2b1c26f36bc10991905f9d8bfd97c498ae495518cd4000aa6be",
 	"KEY_APP_PERM":  "5bbf311a30f4acaec52b7472be854cc93d2235cba2f4184edc6633316998d046c7c5b050da2d1b8f5f7e48f7c7a5169b8720e8738208f861455f03f7088ee3a5cff2b26d130a917f611527291926277a822c9bf036e5e6f5f9e20bf43fa2e9ad",
+	// extKeys with geo rules: an allow list, a deny list
+	"KEY_GEO_ALLOW": "5bbf311a30f4acaec52b7472be854cc9c301cfa0e290a47ad90bf279c79a4450f278fd4889cc0b0abace53f1c75eb1fa240a41c1578a91ff0768db56d41de06370f87fe6a3e64980c3b5f3d6c799ac3a6315b296b21e6de9690d7a42d2bb8424",
+	"KEY_GEO_DENY":  "5bbf311a30f4acaec52b7472be854cc9cb199f502696c069c2c9ef5f1a37e34dcdb8a4a33e7c741f0020779b6a2959827cfb253c8e3c4fca8474b3fdb66a4c400e37f4560108a29d0a1e7de5e84333f82b869370307dce3ad4f14eddac89ed0b",
 	// keys of tenant CNFG's applications, with group access on overlapping path-parameter routes:
 	// restricted, not
 	"KEY_APP_GROUPS_R": "5bbf311a30f4acaec52b7472be854cc9241000150a7ae58ea2d906b9ec3f008eb072547cc3e6276bd1672ca7428de06e9abf069a4d6c065354ea3dc2087e5eb234c4268ce8bf101269f1610f8a990859deebf755d2d758516c0cfb095453cfad",
@@ -108,7 +111,9 @@ type Case struct {
 	Method string            `json:"method"`
 	Path   string            `json:"path"`
 	Header map[string]string `json:"headers,omitempty"`
-	Body   string            `json:"body,omitempty"`
+	// RepeatHeaders are sent as one header line per value, in order.
+	RepeatHeaders map[string][]string `json:"repeatHeaders,omitempty"`
+	Body          string              `json:"body,omitempty"`
 	// CompareHeaders are compared besides Content-Type.
 	CompareHeaders []string `json:"compareHeaders,omitempty"`
 	// IgnoreFields are JSON fields whose value changes on every call, such as a timestamp.
@@ -316,6 +321,11 @@ func send(client *http.Client, base string, c Case) (Answer, error) {
 	}
 	for k, v := range c.Header {
 		req.Header.Set(k, expand(v))
+	}
+	for k, vs := range c.RepeatHeaders {
+		for _, v := range vs {
+			req.Header.Add(k, expand(v))
+		}
 	}
 	resp, err := client.Do(req)
 	if err != nil {
