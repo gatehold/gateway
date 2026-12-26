@@ -60,7 +60,14 @@ var vars = map[string]string{
 	// keys of applications whose ACL has overlapping path-parameter routes, and apisPermission on a method
 	"KEY_APP_ORDER": "5bbf311a30f4acaec52b7472be854cc99ff6f9aa622b961b86332a87f5b8138b8857e6156518ff32ef987fdeacc1bcc15746ba0d7a8e2222d4369bdbbe3b931da696b378b3dbd2b1c26f36bc10991905f9d8bfd97c498ae495518cd4000aa6be",
 	"KEY_APP_PERM":  "5bbf311a30f4acaec52b7472be854cc93d2235cba2f4184edc6633316998d046c7c5b050da2d1b8f5f7e48f7c7a5169b8720e8738208f861455f03f7088ee3a5cff2b26d130a917f611527291926277a822c9bf036e5e6f5f9e20bf43fa2e9ad",
-	"TOKEN_VALID":   "c0f0000000000000000000000000000000000001",
+	// keys of tenant CNFG's applications, with group access on overlapping path-parameter routes:
+	// restricted, not
+	"KEY_APP_GROUPS_R": "5bbf311a30f4acaec52b7472be854cc9241000150a7ae58ea2d906b9ec3f008eb072547cc3e6276bd1672ca7428de06e9abf069a4d6c065354ea3dc2087e5eb234c4268ce8bf101269f1610f8a990859deebf755d2d758516c0cfb095453cfad",
+	"KEY_APP_GROUPS_O": "5bbf311a30f4acaec52b7472be854cc9c9fcd065601fbd7f1194ea46ee39d19cbb864975a8406b3533365d699301b4efa3bf50b0507e8fcc0475d265002b38710dfe3afd641236f1068fb477ff8e876814dd7fa1a21aeab6e7fe4fdcc8d9229e",
+	"TOKEN_VALID":      "c0f0000000000000000000000000000000000001",
+	// users of tenant CNFG in one group each: groupA, groupB
+	"TOKEN_GROUPA":  "c0f0000000000000000000000000000000000003",
+	"TOKEN_GROUPB":  "c0f0000000000000000000000000000000000004",
 	"TOKEN_EXPIRED": "c0f0000000000000000000000000000000000002",
 	// agent tokens: restricted to KEY_DEFAULT, to [KEY_DEFAULT], and to KEY_STG (no name is the
 	// start of another, expand replaces them in any order)

@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"data\":{\"inject\":{\"application\":{\"appId\":\"6a0e0000000000000000aa07\",\"package\":\"CONF_DEFAULT\",\"product\":\"CONF\"},\"device\":\"Go-http-client/1.1\",\"geo\":{\"ip\":\"127.0.0.1\"},\"key\":{\"config\":{\"conform\":{}},\"eKey\":\"5bbf311a30f4acaec52b7472be854cc9c9fcd065601fbd7f1194ea46ee39d19cbb864975a8406b3533365d699301b4efa3bf50b0507e8fcc0475d265002b38710dfe3afd641236f1068fb477ff8e876814dd7fa1a21aeab6e7fe4fdcc8d9229e\",\"iKey\":\"fd1e2f3a4b5c6d7e8f90a1b2c3d4e5f6\"},\"package\":{},\"param\":{\"urac_ACL\":true,\"urac_Profile\":true},\"tenant\":{\"code\":\"CNFG\",\"id\":\"6a0e00000000000000000005\",\"locked\":false,\"name\":\"Conformance group access\",\"profile\":{},\"type\":\"product\"},\"urac\":{\"_id\":\"6a0e0000000000000000ab01\",\"acl\":null,\"acl_AllEnv\":null,\"firstName\":\"\",\"groups\":[\"groupA\"],\"lastName\":\"\",\"tenant\":{\"code\":\"CNFG\",\"id\":\"6a0e00000000000000000005\"},\"username\":\"conformance_groupa\"}},\"method\":\"GET\",\"path\":\"/x/1\",\"query\":\"\"},\"result\":true}"
+}
