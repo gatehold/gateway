@@ -91,12 +91,16 @@ module.exports = {
 };
 EOF
 
-# start ENV PORT LOG: starts a gateway of the environment, its PID in STARTED
+# start ENV PORT LOG: starts a gateway of the environment, its PID in STARTED. The Node.js gateway
+# runs with SOAJS_MONGO_CON_KEEPALIVE, as the soajs.controller deployment sets it: without it, the
+# urac driver closes the shared MongoDB client after a lookup, and the call events written after
+# that are dropped.
 start() {
 	if [ "$IMPL" = "node" ]; then
 		: "${NODE_CONTROLLER_DIR:?set NODE_CONTROLLER_DIR to a soajs.controller checkout}"
 		(cd "$NODE_CONTROLLER_DIR" && \
 			SOAJS_ENV=$1 SOAJS_PROFILE="$WORK/profile.js" SOAJS_SRVIP=127.0.0.1 SOAJS_DEPLOY_MANUAL=1 \
+			SOAJS_MONGO_CON_KEEPALIVE=true \
 			SOAJS_GATEWAY_POLICY_SECRET="$POLICY_SECRET" \
 			NODE_ENV=production exec node index.js) > "$3" 2>&1 &
 	else

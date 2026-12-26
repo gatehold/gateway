@@ -74,7 +74,7 @@ Every block is optional.
 | `gotoService.monitor.blacklist`, `whitelist` | string[] | | service names; whitelist wins | Requests reported to soamonitor. |
 | `gotoService.monitor.req_info`, `req_header`, `req_query`, `req_body`, `req_response` | boolean | | | What a record adds. With `monitor` set, every request to a monitored service sends a record (service, version, route, method, `status` the client got, `ip` the client IP as the gateway resolves it, `time.req_start` and `time.res_end`; without `req_header`, `headers` holds only `soajsinjectobj`, from which soamonitor reads the tenant, application and user); `req_response` only adds the answer and `time.res_start`. Until 4.4.42 a record was sent only with `req_response`, so environments with `monitor` set and `req_response` off start sending records. |
 | `gotoService.monitor.buffer.time`, `limit` | integer | | ms, count | Batch reports. |
-| `mt.whitelist.ips` | string[] | yes | CIDR | IP whitelist. |
+| `mt.whitelist.ips` | string[] | yes | CIDR blocks or addresses, entries read as the Node.js gateway reads them (netmask): IPv4 blocks with a prefix or a dotted mask, IPv4 parts in decimal, octal or hexadecimal, IPv6 blocks; an entry of the client address's other family never matches | IP whitelist. |
 | `mt.whitelist.acl`, `oauth` | boolean | | | Skip the ACL or oauth check for whitelisted IPs. |
 | `oauth.deviceIdCheck` | boolean | | default on; `false` turns it off | Token `deviceId` check. |
 

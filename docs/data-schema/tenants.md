@@ -49,7 +49,7 @@ Tenants, their applications and keys, and their oauth settings.
 | `….extKeys[].env` | string | yes | uppercase env code | Only valid in that environment (144). |
 | `….extKeys[].expDate` | integer (ms) \| null | | `null` or missing: never expires | |
 | `….extKeys[].device` | object \| null | | `null` or `{}`: no restriction; otherwise `allow` and/or `deny` | Device restriction (156). |
-| `….extKeys[].geo` | object \| null | | `null` or `{}`: no restriction; otherwise `allow` and/or `deny` CIDR lists | IP restriction (155). |
+| `….extKeys[].geo` | object \| null | | `null` or `{}`: no restriction; otherwise `allow` and/or `deny` lists of CIDR blocks or addresses, entries read as the Node.js gateway reads them (netmask): IPv4 blocks with a prefix or a dotted mask, IPv4 parts in decimal, octal or hexadecimal, IPv6 blocks; an entry of the client address's other family never matches | IP restriction (155). |
 | `….extKeys[].label` | string | | | Not used by the gateway. |
 | `….extKeys[].dashboardAccess` | boolean | | | Not used by the gateway. |
 | `createdBy`, `modifiedBy` | object | | `credential`, `requestId`, `at` | Who created and who last changed the record, written by the service that writes it. Not used by the gateway; any value is accepted. |

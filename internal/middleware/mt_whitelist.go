@@ -1,10 +1,6 @@
 package middleware
 
 import (
-	"net"
-	"net/netip"
-	"strings"
-
 	"github.com/gatehold/gateway/pkg/types"
 )
 
@@ -76,34 +72,4 @@ func getMTWhitelistConfig(regData *types.RegistryData) *MTWhitelistConfig {
 	config.OAuth = truthy(whitelist["oauth"])
 
 	return config
-}
-
-// matchIPPattern checks if an IP matches a pattern: a CIDR block, or an address compared as an
-// address ("2A02:0:0::1" is "2a02::1"), as netmask does in Node.js. An entry of the other IP
-// family does not match.
-func matchIPPattern(clientIP, pattern string) bool {
-	// Exact match
-	if clientIP == pattern {
-		return true
-	}
-
-	// CIDR match
-	if strings.Contains(pattern, "/") {
-		_, cidr, err := net.ParseCIDR(pattern)
-		if err == nil {
-			ip := net.ParseIP(clientIP)
-			if ip != nil && cidr.Contains(ip) {
-				return true
-			}
-		}
-		return false
-	}
-
-	// address match
-	entry, err := netip.ParseAddr(pattern)
-	if err != nil {
-		return false
-	}
-	ip, err := netip.ParseAddr(clientIP)
-	return err == nil && ip == entry
 }

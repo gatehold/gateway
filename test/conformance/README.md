@@ -32,7 +32,9 @@ NODE_CONTROLLER_DIR=/path/to/soajs.controller test/conformance/run.sh node -reco
 test/conformance/run.sh node    # check the recording is stable
 ```
 
-`NODE_CONTROLLER_DIR` is a checkout of `soajs.controller` with its `node_modules` installed. The golden files in this repository were recorded from 4.3.30, and those of the application ACL cases (`app_acl_*`, `soajs_acl_app_*`, and the conform version 2 they add to `maintenance_awareness_stat` and `maintenance_reload_registry`) from 4.3.42, as are those of the route order, method apisPermission, group access and restricted-public cases (`acl_route_order_*`, `acl_method_permission_*`, `acl_groups_*`, `acl_restricted_listed_public_no_token`). The harness compares the maintenance answers without the gateway's own version.
+`NODE_CONTROLLER_DIR` is a checkout of `soajs.controller` with its `node_modules` installed. The golden files in this repository were recorded from 4.3.30, and those of the application ACL cases (`app_acl_*`, `soajs_acl_app_*`, and the conform version 2 they add to `maintenance_awareness_stat` and `maintenance_reload_registry`) from 4.3.42, as are those of the route order, method apisPermission, group access and restricted-public cases (`acl_route_order_*`, `acl_method_permission_*`, `acl_groups_*`, `acl_restricted_listed_public_no_token`), and of the client address cases (`ip_*`, and the `mt.whitelist` they add to `maintenance_get_registry` and `maintenance_reload_registry`). The harness compares the maintenance answers without the gateway's own version. The Node.js gateway runs with `SOAJS_MONGO_CON_KEEPALIVE=true`, as the soajs.controller deployment sets it.
+
+The `Conformance record` workflow (`.github/workflows/conformance-record.yml`, run by hand and on changes to this directory) installs soajs.controller 4.3.42 from its tag, compares every case with Node.js under the rules above, generates the IP matcher corpus (`internal/middleware/testdata/ipmatch_node.json`) again and requires it unchanged, and uploads a fresh recording of `golden/`.
 
 ## Adding a case
 
@@ -42,7 +44,8 @@ test/conformance/run.sh node    # check the recording is stable
 - `compareHeaders`: headers compared besides `Content-Type`.
 - `ignoreFields`: JSON fields whose value changes on every call, such as `ts`. They are compared as `null`.
 - `compareJSON`: compare the bodies as JSON values, for answers whose key order follows a map.
-- `dropFields`: keys removed, at any depth, before a JSON compare.
+- `dropFields`: keys removed, at any depth, before a JSON compare (with `compareJSON`). The `ip_*` cases drop `awareness`, which Node.js injects only once its first health check has found the gateway's host.
+- `repeatHeaders`: headers sent as one line per value, in order.
 - `/soajs/acl` cases (any version or sub-path) need no flag: their bodies are compared as JSON with key order ignored and each `finalACL.<service>.<method>` route list compared in any order, because Go sorts both and Node.js keeps the stored order. Every other value must be equal.
 
 After recording, keep only the golden files whose change is real: answers that carry a timestamp change on every recording.

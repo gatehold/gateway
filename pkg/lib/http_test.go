@@ -31,3 +31,32 @@ func TestGetClientIP(t *testing.T) {
 		}
 	}
 }
+
+// Repeated header lines are read as Node.js joins them, with ", ": X-Real-IP is used joined, as
+// is; X-Forwarded-For gives its first entry.
+func TestGetClientIPRepeatedLines(t *testing.T) {
+	r := httptest.NewRequest("GET", "/", nil)
+	r.RemoteAddr = "10.0.0.4:5000"
+	r.Header.Add("X-Real-IP", "192.0.2.10")
+	r.Header.Add("X-Real-IP", "192.0.2.11")
+	r.Header.Add("X-Forwarded-For", "192.0.2.20")
+	if got := GetClientIP(r); got != "192.0.2.10, 192.0.2.11" {
+		t.Errorf("two X-Real-IP lines: %q", got)
+	}
+
+	r = httptest.NewRequest("GET", "/", nil)
+	r.RemoteAddr = "10.0.0.4:5000"
+	r.Header.Add("X-Forwarded-For", "192.0.2.20")
+	r.Header.Add("X-Forwarded-For", "192.0.2.21, 192.0.2.22")
+	if got := GetClientIP(r); got != "192.0.2.20" {
+		t.Errorf("two X-Forwarded-For lines: %q", got)
+	}
+
+	r = httptest.NewRequest("GET", "/", nil)
+	r.RemoteAddr = "10.0.0.4:5000"
+	r.Header.Add("X-Forwarded-For", "")
+	r.Header.Add("X-Forwarded-For", "192.0.2.21")
+	if got := GetClientIP(r); got != "10.0.0.4" {
+		t.Errorf("an empty first X-Forwarded-For line: %q", got)
+	}
+}
