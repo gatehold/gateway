@@ -19,6 +19,42 @@
       }
     },
     {
+      "_id": {"$oid": "6a0e000000000000000001a1"},
+      "type": "accessToken",
+      "token": "c0f0000000000000000000000000000000000003",
+      "expires": {"$date": "2099-01-01T00:00:00Z"},
+      "clientId": "6a0e00000000000000000005",
+      "env": "dev",
+      "user": {
+        "_id": {"$oid": "6a0e0000000000000000ab01"},
+        "id": "6a0e0000000000000000ab01",
+        "loginMode": "oauth",
+        "deviceId": null,
+        "agent": null,
+        "username": "conformance_groupa",
+        "groups": ["groupA"],
+        "tenant": {"id": "6a0e00000000000000000005", "code": "CNFG"}
+      }
+    },
+    {
+      "_id": {"$oid": "6a0e000000000000000001a2"},
+      "type": "accessToken",
+      "token": "c0f0000000000000000000000000000000000004",
+      "expires": {"$date": "2099-01-01T00:00:00Z"},
+      "clientId": "6a0e00000000000000000005",
+      "env": "dev",
+      "user": {
+        "_id": {"$oid": "6a0e0000000000000000ab02"},
+        "id": "6a0e0000000000000000ab02",
+        "loginMode": "oauth",
+        "deviceId": null,
+        "agent": null,
+        "username": "conformance_groupb",
+        "groups": ["groupB"],
+        "tenant": {"id": "6a0e00000000000000000005", "code": "CNFG"}
+      }
+    },
+    {
       "_id": {"$oid": "6a0e000000000000000000ef"},
       "type": "accessToken",
       "token": "c0f0000000000000000000000000000000000002",

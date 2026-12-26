@@ -1441,6 +1441,9 @@
       "downSince",
       "downCount",
       "healthy"
+    ],
+    "dropFields": [
+      "awarenessStats"
     ]
   },
   {
@@ -1984,6 +1987,91 @@
     }
   },
   {
+    "name": "acl_groups_restricted_get_groupa",
+    "about": "API access as a list of groups on overlapping path-parameter routes, restricted version: /:any/:id (groupA) stored before /x/:id (groupB); a user in groupA only, then in groupB only. Go reads only the latest schema, where a group list is an old shape (pending.json)",
+    "method": "GET",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_R",
+      "access_token": "$TOKEN_GROUPA"
+    }
+  },
+  {
+    "name": "acl_groups_restricted_get_groupb",
+    "method": "GET",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_R",
+      "access_token": "$TOKEN_GROUPB"
+    }
+  },
+  {
+    "name": "acl_groups_restricted_delete_groupa",
+    "about": "API access as a list of groups on overlapping path-parameter routes, restricted version: /x/:id (groupB) stored before /:any/:id (groupA); a user in groupA only, then in groupB only. Go reads only the latest schema, where a group list is an old shape (pending.json)",
+    "method": "DELETE",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_R",
+      "access_token": "$TOKEN_GROUPA"
+    }
+  },
+  {
+    "name": "acl_groups_restricted_delete_groupb",
+    "method": "DELETE",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_R",
+      "access_token": "$TOKEN_GROUPB"
+    }
+  },
+  {
+    "name": "acl_groups_open_get_groupa",
+    "about": "API access as a list of groups on overlapping path-parameter routes, version not restricted: /:any/:id (groupA) stored before /x/:id (groupB); a user in groupA only, then in groupB only. Go reads only the latest schema, where a group list is an old shape (pending.json)",
+    "method": "GET",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_O",
+      "access_token": "$TOKEN_GROUPA"
+    }
+  },
+  {
+    "name": "acl_groups_open_get_groupb",
+    "method": "GET",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_O",
+      "access_token": "$TOKEN_GROUPB"
+    }
+  },
+  {
+    "name": "acl_groups_open_delete_groupa",
+    "about": "API access as a list of groups on overlapping path-parameter routes, version not restricted: /x/:id (groupB) stored before /:any/:id (groupA); a user in groupA only, then in groupB only. Go reads only the latest schema, where a group list is an old shape (pending.json)",
+    "method": "DELETE",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_O",
+      "access_token": "$TOKEN_GROUPA"
+    }
+  },
+  {
+    "name": "acl_groups_open_delete_groupb",
+    "method": "DELETE",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_O",
+      "access_token": "$TOKEN_GROUPB"
+    }
+  },
+  {
+    "name": "acl_restricted_listed_public_no_token",
+    "about": "under a restricted version whose access is false, a listed API with access false is public: no token",
+    "method": "GET",
+    "path": "/conform/v2/listed",
+    "headers": {
+      "key": "$KEY_APP_PERM"
+    }
+  },
+  {
     "name": "soajs_acl_app_narrow",
     "method": "GET",
     "path": "/soajs/acl",
@@ -2009,5 +2097,792 @@
       "key": "$KEY_APP_ALLENV",
       "access_token": "$TOKEN_VALID"
     }
+  },
+  {
+    "name": "ip_geo_allow_v4_cidr",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4 caller inside the IPv4 CIDR 198.51.100.0/24",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_allow_v4_address",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4 caller equal to the IPv4 address entry 192.0.2.10",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_allow_v4_outside",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4 caller matching no entry",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "192.0.2.99"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_allow_mapped_short_cidr",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4-mapped IPv6 caller, short form, against the IPv4 CIDR",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "::ffff:198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_allow_mapped_upper_cidr",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4-mapped IPv6 caller, short form in capitals, against the IPv4 CIDR",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "::FFFF:198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_allow_mapped_full_cidr",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4-mapped IPv6 caller, full form (not stripped), against the IPv4 CIDR: an entry of the other family never matches",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "0:0:0:0:0:ffff:198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_allow_mapped_short_address",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4-mapped IPv6 caller, short form, against the IPv4 address entry",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "::ffff:192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_allow_mapped_upper_address",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4-mapped IPv6 caller, short form in capitals, against the IPv4 address entry",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "::FFFF:192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_allow_mapped_full_address",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4-mapped IPv6 caller, full form (not stripped), against the IPv4 address entry: an entry of the other family never matches",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "0:0:0:0:0:ffff:192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_allow_v6_against_v4",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv6 caller that only IPv4 entries could match: none does",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "2001:db8:bbbb::1"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_allow_v4_against_v6",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4 caller against the IPv6 CIDR ::ffff:100.64.1.0/120: an entry of the other family never matches",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "100.64.1.9"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_allow_v6_cidr",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv6 caller inside the IPv6 CIDR 2001:db8:aaaa::/48",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "2001:db8:aaaa::5"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_deny_v4_cidr",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4 caller inside the IPv4 CIDR 198.51.100.0/24",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_deny_v4_address",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4 caller equal to the IPv4 address entry 192.0.2.10",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_deny_v4_outside",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4 caller matching no entry",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "192.0.2.99"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_deny_mapped_short_cidr",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4-mapped IPv6 caller, short form, against the IPv4 CIDR",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "::ffff:198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_deny_mapped_upper_cidr",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4-mapped IPv6 caller, short form in capitals, against the IPv4 CIDR",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "::FFFF:198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_deny_mapped_full_cidr",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4-mapped IPv6 caller, full form (not stripped), against the IPv4 CIDR: an entry of the other family never matches",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "0:0:0:0:0:ffff:198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_deny_mapped_short_address",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4-mapped IPv6 caller, short form, against the IPv4 address entry",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "::ffff:192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_deny_mapped_upper_address",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4-mapped IPv6 caller, short form in capitals, against the IPv4 address entry",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "::FFFF:192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_deny_mapped_full_address",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4-mapped IPv6 caller, full form (not stripped), against the IPv4 address entry: an entry of the other family never matches",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "0:0:0:0:0:ffff:192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_deny_v6_against_v4",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv6 caller that only IPv4 entries could match: none does",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "2001:db8:bbbb::1"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_deny_v4_against_v6",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv4 caller against the IPv6 CIDR ::ffff:100.64.1.0/120: an entry of the other family never matches",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "100.64.1.9"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_geo_deny_v6_cidr",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv6 caller inside the IPv6 CIDR 2001:db8:aaaa::/48",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "2001:db8:aaaa::5"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_whitelist_v4_cidr",
+    "about": "mt.whitelist ips [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"] with oauth true, a private API without a token; an IPv4 caller inside the IPv4 CIDR 198.51.100.0/24",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_whitelist_v4_address",
+    "about": "mt.whitelist ips [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"] with oauth true, a private API without a token; an IPv4 caller equal to the IPv4 address entry 192.0.2.10",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_whitelist_v4_outside",
+    "about": "mt.whitelist ips [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"] with oauth true, a private API without a token; an IPv4 caller matching no entry",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "192.0.2.99"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_whitelist_mapped_short_cidr",
+    "about": "mt.whitelist ips [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"] with oauth true, a private API without a token; an IPv4-mapped IPv6 caller, short form, against the IPv4 CIDR",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "::ffff:198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_whitelist_mapped_upper_cidr",
+    "about": "mt.whitelist ips [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"] with oauth true, a private API without a token; an IPv4-mapped IPv6 caller, short form in capitals, against the IPv4 CIDR",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "::FFFF:198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_whitelist_mapped_full_cidr",
+    "about": "mt.whitelist ips [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"] with oauth true, a private API without a token; an IPv4-mapped IPv6 caller, full form (not stripped), against the IPv4 CIDR: an entry of the other family never matches",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "0:0:0:0:0:ffff:198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_whitelist_mapped_short_address",
+    "about": "mt.whitelist ips [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"] with oauth true, a private API without a token; an IPv4-mapped IPv6 caller, short form, against the IPv4 address entry",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "::ffff:192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_whitelist_mapped_upper_address",
+    "about": "mt.whitelist ips [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"] with oauth true, a private API without a token; an IPv4-mapped IPv6 caller, short form in capitals, against the IPv4 address entry",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "::FFFF:192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_whitelist_mapped_full_address",
+    "about": "mt.whitelist ips [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"] with oauth true, a private API without a token; an IPv4-mapped IPv6 caller, full form (not stripped), against the IPv4 address entry: an entry of the other family never matches",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "0:0:0:0:0:ffff:192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_whitelist_v6_against_v4",
+    "about": "mt.whitelist ips [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"] with oauth true, a private API without a token; an IPv6 caller that only IPv4 entries could match: none does",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "2001:db8:bbbb::1"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_whitelist_v4_against_v6",
+    "about": "mt.whitelist ips [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"] with oauth true, a private API without a token; an IPv4 caller against the IPv6 CIDR ::ffff:100.64.1.0/120: an entry of the other family never matches",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "100.64.1.9"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_whitelist_v6_cidr",
+    "about": "mt.whitelist ips [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"] with oauth true, a private API without a token; an IPv6 caller inside the IPv6 CIDR 2001:db8:aaaa::/48",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "2001:db8:aaaa::5"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_form_allow_hex",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; IPv4 address forms as the Node.js matcher reads them: 192.0.2.10 with a hexadecimal first part",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "0xc0.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_form_allow_octal",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; IPv4 address forms as the Node.js matcher reads them: 192.0.2.10 with an octal first part",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "0300.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_form_allow_leading_zero",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; IPv4 address forms as the Node.js matcher reads them: an octal last part: 192.0.2.8",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "192.0.2.010"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_form_allow_three_parts",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; IPv4 address forms as the Node.js matcher reads them: three parts: 192.0.2.10",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "192.0.522"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_form_allow_integer",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; IPv4 address forms as the Node.js matcher reads them: one integer: 192.0.2.10",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "3221225994"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_form_allow_zone",
+    "about": "extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv6 caller with a zone, inside 2001:db8:aaaa::/48",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "2001:db8:aaaa::5%eth0"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_form_deny_hex",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; IPv4 address forms as the Node.js matcher reads them: 192.0.2.10 with a hexadecimal first part",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "0xc0.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_form_deny_octal",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; IPv4 address forms as the Node.js matcher reads them: 192.0.2.10 with an octal first part",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "0300.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_form_deny_leading_zero",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; IPv4 address forms as the Node.js matcher reads them: an octal last part: 192.0.2.8",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "192.0.2.010"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_form_deny_three_parts",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; IPv4 address forms as the Node.js matcher reads them: three parts: 192.0.2.10",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "192.0.522"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_form_deny_integer",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; IPv4 address forms as the Node.js matcher reads them: one integer: 192.0.2.10",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "3221225994"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_form_deny_zone",
+    "about": "extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]; an IPv6 caller with a zone, inside 2001:db8:aaaa::/48",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY",
+      "X-Real-IP": "2001:db8:aaaa::5%eth0"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_select_real_ip_first",
+    "about": "client address selection, extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]: X-Real-IP 192.0.2.10 and X-Forwarded-For 192.0.2.99 disagree; X-Real-IP is used",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "192.0.2.10",
+      "X-Forwarded-For": "192.0.2.99"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_select_real_ip_first_other",
+    "about": "client address selection, extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]: X-Real-IP 192.0.2.99 and X-Forwarded-For 192.0.2.10 disagree; X-Real-IP is used",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Real-IP": "192.0.2.99",
+      "X-Forwarded-For": "192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_select_xff_first_entry",
+    "about": "client address selection, extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]: X-Forwarded-For alone with two entries, 192.0.2.10 first; the first entry is used as sent",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Forwarded-For": "192.0.2.10, 192.0.2.99"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_select_xff_first_entry_other",
+    "about": "client address selection, extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]: X-Forwarded-For alone with two entries, 192.0.2.99 first; the first entry is used as sent",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW",
+      "X-Forwarded-For": "192.0.2.99, 192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_select_real_ip_repeated",
+    "about": "repeated header lines read as Node.js joins them: two X-Real-IP lines, 192.0.2.10 then 192.0.2.11, against the extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW"
+    },
+    "repeatHeaders": {
+      "X-Real-IP": [
+        "192.0.2.10",
+        "192.0.2.11"
+      ]
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_select_real_ip_repeated_deny",
+    "about": "repeated header lines read as Node.js joins them: two X-Real-IP lines, 192.0.2.10 then 192.0.2.11, against the extKey geo deny list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_DENY"
+    },
+    "repeatHeaders": {
+      "X-Real-IP": [
+        "192.0.2.10",
+        "192.0.2.11"
+      ]
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_select_xff_repeated",
+    "about": "repeated header lines read as Node.js joins them: two X-Forwarded-For lines, 192.0.2.10 then 192.0.2.99, against the extKey geo allow list [\"198.51.100.0/24\", \"192.0.2.10\", \"::ffff:100.64.1.0/120\", \"2001:db8:aaaa::/48\"]",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_GEO_ALLOW"
+    },
+    "repeatHeaders": {
+      "X-Forwarded-For": [
+        "192.0.2.10",
+        "192.0.2.99"
+      ]
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
   }
 ]

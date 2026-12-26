@@ -8,11 +8,12 @@ import (
 
 // GetClientIP is the client IP as the Node.js gateway reads it (lib/http.js getClientIP): the
 // X-Real-IP header, else the first X-Forwarded-For entry as sent, else the connection's address,
-// without an IPv4-mapped "::ffff:" prefix.
+// without an IPv4-mapped "::ffff:" prefix. Repeated header lines are read as Node.js joins them,
+// with ", ": X-Real-IP is used joined, as is.
 func GetClientIP(r *http.Request) string {
-	ip := r.Header.Get("X-Real-IP")
+	ip := strings.Join(r.Header.Values("X-Real-IP"), ", ")
 	if ip == "" {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		if xff := strings.Join(r.Header.Values("X-Forwarded-For"), ", "); xff != "" {
 			ip = strings.SplitN(xff, ",", 2)[0]
 		}
 	}

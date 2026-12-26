@@ -160,6 +160,7 @@ func TestUracUnknownFields(t *testing.T) {
 // with the policy that reads them (docs/data-schema/imperfect-data.md).
 var brokenFixture = map[string]Policy{
 	"tenants/6a0e00000000000000000004":         Tenants,        // CNFB: an extKey with device "chrome" next to a good one
+	"tenants/6a0e00000000000000000005":         Tenants,        // CNFG: API access as lists of groups, restricted and not
 	"products/6a0e00000000000000000098":        Products,       // CNFP: an API rule without access, a version without methods
 	"marketplace/6a0e000000000000000000b4":     Marketplace,    // oauth: interConnect null
 	"custom_registry/6a0e000000000000000000d4": CustomRegistry, // dashboard gateway: gotoService.monitor "on" next to events

@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"data\":{\"inject\":{\"application\":{\"appId\":\"6a0e0000000000000000aa08\",\"package\":\"CONF_DEFAULT\",\"product\":\"CONF\"},\"device\":\"Go-http-client/1.1\",\"geo\":{\"ip\":\"198.51.100.7\"},\"key\":{\"config\":{\"conform\":{}},\"eKey\":\"5bbf311a30f4acaec52b7472be854cc9c301cfa0e290a47ad90bf279c79a4450f278fd4889cc0b0abace53f1c75eb1fa240a41c1578a91ff0768db56d41de06370f87fe6a3e64980c3b5f3d6c799ac3a6315b296b21e6de9690d7a42d2bb8424\",\"iKey\":\"0e1e2f3a4b5c6d7e8f90a1b2c3d4e5f6\"},\"package\":{},\"tenant\":{\"code\":\"CONF\",\"id\":\"6a0e00000000000000000001\",\"locked\":false,\"name\":\"Conformance tenant\",\"profile\":{},\"type\":\"product\"}},\"method\":\"GET\",\"path\":\"/public/hello\",\"query\":\"\"},\"result\":true}"
+}

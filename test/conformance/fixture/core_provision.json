@@ -456,6 +456,17 @@
               }
             }
           }
+        },
+        "mt": {
+          "whitelist": {
+            "ips": [
+              "198.51.100.0/24",
+              "192.0.2.10",
+              "::ffff:100.64.1.0/120",
+              "2001:db8:aaaa::/48"
+            ],
+            "oauth": true
+          }
         }
       }
     },
@@ -1651,6 +1662,57 @@
               ]
             }
           ]
+        },
+        {
+          "appId": {
+            "$oid": "6a0e0000000000000000aa08"
+          },
+          "product": "CONF",
+          "package": "CONF_DEFAULT",
+          "description": "Application whose extKeys carry geo rules: one allow list, one deny list",
+          "_TTL": 21600000,
+          "keys": [
+            {
+              "key": "0e1e2f3a4b5c6d7e8f90a1b2c3d4e5f6",
+              "config": {
+                "dev": {
+                  "conform": {}
+                }
+              },
+              "extKeys": [
+                {
+                  "extKey": "5bbf311a30f4acaec52b7472be854cc9c301cfa0e290a47ad90bf279c79a4450f278fd4889cc0b0abace53f1c75eb1fa240a41c1578a91ff0768db56d41de06370f87fe6a3e64980c3b5f3d6c799ac3a6315b296b21e6de9690d7a42d2bb8424",
+                  "env": "DEV",
+                  "label": "conformance geo allow",
+                  "device": null,
+                  "geo": {
+                    "allow": [
+                      "198.51.100.0/24",
+                      "192.0.2.10",
+                      "::ffff:100.64.1.0/120",
+                      "2001:db8:aaaa::/48"
+                    ]
+                  },
+                  "expDate": null
+                },
+                {
+                  "extKey": "5bbf311a30f4acaec52b7472be854cc9cb199f502696c069c2c9ef5f1a37e34dcdb8a4a33e7c741f0020779b6a2959827cfb253c8e3c4fca8474b3fdb66a4c400e37f4560108a29d0a1e7de5e84333f82b869370307dce3ad4f14eddac89ed0b",
+                  "env": "DEV",
+                  "label": "conformance geo deny",
+                  "device": null,
+                  "geo": {
+                    "deny": [
+                      "198.51.100.0/24",
+                      "192.0.2.10",
+                      "::ffff:100.64.1.0/120",
+                      "2001:db8:aaaa::/48"
+                    ]
+                  },
+                  "expDate": null
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -1816,6 +1878,163 @@
                   "extKey": "5bbf311a30f4acaec52b7472be854cc9721cd4b1dbd73f71ca0f728839e30f3969c29d58bf58d6e2aac12fb28d2c3c4a3075bf9e50f4c7ae646835c4d69a436fbfdf37fce7dd086fcc1cae885340c2210488a82cf18f6ad12d3c7ca4922eaaaf",
                   "env": "DEV",
                   "label": "conformance good next to a broken one",
+                  "device": null,
+                  "geo": null,
+                  "expDate": null
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "_id": {
+        "$oid": "6a0e00000000000000000005"
+      },
+      "code": "CNFG",
+      "name": "Conformance group access",
+      "description": "A tenant whose applications give API access as lists of groups, an old shape the Go gateway does not read",
+      "type": "product",
+      "console": false,
+      "profile": {},
+      "oauth": {
+        "secret": "conformance oauth secret",
+        "type": 2,
+        "loginMode": "urac",
+        "disabled": 0,
+        "grants": [
+          "password",
+          "refresh_token"
+        ],
+        "redirectURI": ""
+      },
+      "applications": [
+        {
+          "appId": {
+            "$oid": "6a0e0000000000000000aa06"
+          },
+          "product": "CONF",
+          "package": "CONF_DEFAULT",
+          "description": "Application ACL with group access on overlapping path-parameter routes, restricted",
+          "_TTL": 21600000,
+          "acl": {
+            "dev": {
+              "conform": {
+                "1": {
+                  "access": false,
+                  "apisPermission": "restricted",
+                  "get": {
+                    "apis": {
+                      "/:any/:id": {
+                        "access": [
+                          "groupA"
+                        ]
+                      },
+                      "/x/:id": {
+                        "access": [
+                          "groupB"
+                        ]
+                      }
+                    }
+                  },
+                  "delete": {
+                    "apis": {
+                      "/x/:id": {
+                        "access": [
+                          "groupB"
+                        ]
+                      },
+                      "/:any/:id": {
+                        "access": [
+                          "groupA"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "keys": [
+            {
+              "key": "ed1e2f3a4b5c6d7e8f90a1b2c3d4e5f6",
+              "config": {
+                "dev": {
+                  "conform": {}
+                }
+              },
+              "extKeys": [
+                {
+                  "extKey": "5bbf311a30f4acaec52b7472be854cc9241000150a7ae58ea2d906b9ec3f008eb072547cc3e6276bd1672ca7428de06e9abf069a4d6c065354ea3dc2087e5eb234c4268ce8bf101269f1610f8a990859deebf755d2d758516c0cfb095453cfad",
+                  "env": "DEV",
+                  "label": "conformance application acl groups restricted",
+                  "device": null,
+                  "geo": null,
+                  "expDate": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "appId": {
+            "$oid": "6a0e0000000000000000aa07"
+          },
+          "product": "CONF",
+          "package": "CONF_DEFAULT",
+          "description": "Application ACL with group access on overlapping path-parameter routes, not restricted",
+          "_TTL": 21600000,
+          "acl": {
+            "dev": {
+              "conform": {
+                "1": {
+                  "access": false,
+                  "get": {
+                    "apis": {
+                      "/:any/:id": {
+                        "access": [
+                          "groupA"
+                        ]
+                      },
+                      "/x/:id": {
+                        "access": [
+                          "groupB"
+                        ]
+                      }
+                    }
+                  },
+                  "delete": {
+                    "apis": {
+                      "/x/:id": {
+                        "access": [
+                          "groupB"
+                        ]
+                      },
+                      "/:any/:id": {
+                        "access": [
+                          "groupA"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "keys": [
+            {
+              "key": "fd1e2f3a4b5c6d7e8f90a1b2c3d4e5f6",
+              "config": {
+                "dev": {
+                  "conform": {}
+                }
+              },
+              "extKeys": [
+                {
+                  "extKey": "5bbf311a30f4acaec52b7472be854cc9c9fcd065601fbd7f1194ea46ee39d19cbb864975a8406b3533365d699301b4efa3bf50b0507e8fcc0475d265002b38710dfe3afd641236f1068fb477ff8e876814dd7fa1a21aeab6e7fe4fdcc8d9229e",
+                  "env": "DEV",
+                  "label": "conformance application acl groups open",
                   "device": null,
                   "geo": null,
                   "expDate": null
