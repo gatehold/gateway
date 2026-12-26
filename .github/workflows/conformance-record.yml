@@ -1,0 +1,90 @@
+name: Conformance record
+
+# Checks the recordings against the Node.js gateway they come from: soajs.controller 4.3.42.
+# - The conformance cases run against Node.js and are compared with golden/ under the same rules
+#   as for Go (each case's ignoreFields, dropFields and compareJSON; the gateway's own version).
+#   A plain re-record cannot be compared byte for byte: every answer carries its timestamp.
+# - The IP matcher corpus is generated again and must be byte for byte the same.
+# The re-recorded golden/ is uploaded, to look at a difference.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, develop, feature/*, features/* ]
+    paths:
+      - 'test/conformance/**'
+      - 'internal/middleware/testdata/ipmatch_node.*'
+      - '.github/workflows/conformance-record.yml'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'test/conformance/**'
+      - 'internal/middleware/testdata/ipmatch_node.*'
+      - '.github/workflows/conformance-record.yml'
+
+env:
+  NODE_CONTROLLER_TAG: '4.3.42'
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:8
+        env:
+          GLIBC_TUNABLES: glibc.pthread.rseq=1  # disable tcmalloc per-CPU cache; mongo:8 refuses to start on kernel 6.19+ otherwise (SERVER-121912)
+        ports:
+          - 27017:27017
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Checkout soajs.controller
+        uses: actions/checkout@v4
+        with:
+          repository: soajs/soajs.controller
+          ref: ${{ env.NODE_CONTROLLER_TAG }}
+          path: node-controller
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install soajs.controller
+        working-directory: node-controller
+        # the tag has no lock file: npm install takes the exact versions package.json pins
+        run: |
+          echo "soajs.controller ${NODE_CONTROLLER_TAG} at $(git rev-parse HEAD)"
+          npm install --omit=dev --no-audit --no-fund --ignore-scripts
+          node -e 'for (const m of ["soajs.core.modules", "soajs.urac.driver", "netmask"]) console.log(m, require(m + "/package.json").version)'
+          node --version
+
+      - name: Compare the conformance cases with Node.js
+        run: NODE_CONTROLLER_DIR="$GITHUB_WORKSPACE/node-controller" test/conformance/run.sh node
+
+      - name: Generate the IP matcher corpus again
+        working-directory: node-controller
+        run: |
+          node "$GITHUB_WORKSPACE/internal/middleware/testdata/ipmatch_node.js" > "$GITHUB_WORKSPACE/internal/middleware/testdata/ipmatch_node.json"
+          git -C "$GITHUB_WORKSPACE" diff --exit-code internal/middleware/testdata/ipmatch_node.json
+
+      - name: Record golden/ from Node.js
+        if: always()
+        run: |
+          NODE_CONTROLLER_DIR="$GITHUB_WORKSPACE/node-controller" test/conformance/run.sh node -record
+          git diff --stat test/conformance/golden
+
+      - name: Upload the recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-${{ env.NODE_CONTROLLER_TAG }}
+          path: test/conformance/golden
