@@ -2884,5 +2884,203 @@
     "dropFields": [
       "awareness"
     ]
+  },
+  {
+    "name": "ip_list_deny_unread_and_match",
+    "about": "extKey geo deny list: entries the Node.js matcher does not read (\"10.0.0.0/33\", \" 10.1.2.3\", the number 5) and 192.0.2.10; the caller 192.0.2.10 matches the readable entry",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_UNREAD_GEO_DENY",
+      "X-Real-IP": "192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_deny_unread_no_match",
+    "about": "extKey geo deny list: entries the Node.js matcher does not read (\"10.0.0.0/33\", \" 10.1.2.3\", the number 5) and 192.0.2.10; the caller 192.0.2.99 matches no readable entry",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_UNREAD_GEO_DENY",
+      "X-Real-IP": "192.0.2.99"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_allow_unread_and_match",
+    "about": "extKey geo allow list: entries the Node.js matcher does not read (\"10.0.0.0/33\", \" 10.1.2.3\", the number 5) and 192.0.2.10; the caller 192.0.2.10 matches the readable entry",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_UNREAD_GEO_ALLOW",
+      "X-Real-IP": "192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_allow_unread_no_match",
+    "about": "extKey geo allow list: entries the Node.js matcher does not read (\"10.0.0.0/33\", \" 10.1.2.3\", the number 5) and 192.0.2.10; the caller 192.0.2.99 matches no readable entry",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_UNREAD_GEO_ALLOW",
+      "X-Real-IP": "192.0.2.99"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_allow_unread_only",
+    "about": "extKey geo allow list: only entries the Node.js matcher does not read (\"10.0.0.0/33\", \" 10.1.2.3\", the number 5); the caller 10.1.2.3",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_UNREADONLY_GEO_ALLOW",
+      "X-Real-IP": "10.1.2.3"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_whitelist_unread_and_match",
+    "about": "mt.whitelist ips: \"10.0.0.0/33\", \" 10.1.2.3\", then readable entries, oauth true; the caller 198.51.100.7 matches a readable entry, a private API without a token",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_whitelist_unread_only",
+    "about": "mt.whitelist ips of the dashboard environment: only \"10.0.0.0/33\" and \" 10.1.2.3\", oauth true; the caller 10.1.2.3, a private API without a token",
+    "env": "dashboard",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_CONSOLE",
+      "X-Real-IP": "10.1.2.3"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_deny_unread_and_match_again",
+    "about": "extKey geo deny list: entries the Node.js matcher does not read (\"10.0.0.0/33\", \" 10.1.2.3\", the number 5) and 192.0.2.10; the caller 192.0.2.10 matches the readable entry (again, once the entries were read before)",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_UNREAD_GEO_DENY",
+      "X-Real-IP": "192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_deny_unread_no_match_again",
+    "about": "extKey geo deny list: entries the Node.js matcher does not read (\"10.0.0.0/33\", \" 10.1.2.3\", the number 5) and 192.0.2.10; the caller 192.0.2.99 matches no readable entry (again, once the entries were read before)",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_UNREAD_GEO_DENY",
+      "X-Real-IP": "192.0.2.99"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_allow_unread_and_match_again",
+    "about": "extKey geo allow list: entries the Node.js matcher does not read (\"10.0.0.0/33\", \" 10.1.2.3\", the number 5) and 192.0.2.10; the caller 192.0.2.10 matches the readable entry (again, once the entries were read before)",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_UNREAD_GEO_ALLOW",
+      "X-Real-IP": "192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_allow_unread_no_match_again",
+    "about": "extKey geo allow list: entries the Node.js matcher does not read (\"10.0.0.0/33\", \" 10.1.2.3\", the number 5) and 192.0.2.10; the caller 192.0.2.99 matches no readable entry (again, once the entries were read before)",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_UNREAD_GEO_ALLOW",
+      "X-Real-IP": "192.0.2.99"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_allow_unread_only_again",
+    "about": "extKey geo allow list: only entries the Node.js matcher does not read (\"10.0.0.0/33\", \" 10.1.2.3\", the number 5); the caller 10.1.2.3 (again, once the entries were read before)",
+    "method": "GET",
+    "path": "/conform/v1/public/hello",
+    "headers": {
+      "key": "$KEY_UNREADONLY_GEO_ALLOW",
+      "X-Real-IP": "10.1.2.3"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_whitelist_unread_and_match_again",
+    "about": "mt.whitelist ips: \"10.0.0.0/33\", \" 10.1.2.3\", then readable entries, oauth true; the caller 198.51.100.7 matches a readable entry, a private API without a token (again, once the entries were read before)",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_whitelist_unread_only_again",
+    "about": "mt.whitelist ips of the dashboard environment: only \"10.0.0.0/33\" and \" 10.1.2.3\", oauth true; the caller 10.1.2.3, a private API without a token (again, once the entries were read before)",
+    "env": "dashboard",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_CONSOLE",
+      "X-Real-IP": "10.1.2.3"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
   }
 ]
