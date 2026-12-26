@@ -14,6 +14,24 @@ type FinalACL struct {
 	APIsRegExp     []*ACLAPI
 }
 
+// ACLOrder is the stored order of an ACL's API routes, by service, version (as stored, such as
+// "1" or "1x2") and method: the maps the ACL is decoded into have no order, and the order decides
+// which route with path parameters applies when several match.
+type ACLOrder map[ACLMethod][]string
+
+// ACLMethod names one method of one service version of an ACL.
+type ACLMethod struct {
+	Service, Version, Method string
+}
+
+// Routes are the routes of a method in stored order; nil when the order is not known.
+func (o ACLOrder) Routes(service, version, method string) []string {
+	if o == nil {
+		return nil
+	}
+	return o[ACLMethod{Service: service, Version: version, Method: method}]
+}
+
 // ACLAPI is one API of a FinalACL.
 type ACLAPI struct {
 	// Access is true when the API needs a logged-in user.
@@ -23,8 +41,10 @@ type ACLAPI struct {
 	RegExp *regexp.Regexp
 }
 
-// API finds the ACL of an API path: an exact route, else the last route whose expression matches,
-// as the Node.js mt checks do.
+// API finds the ACL of an API path: an exact route, else the last route in APIsRegExp whose
+// expression matches, as the Node.js mt checks do. APIsRegExp is in reverse stored order, as
+// Node.js builds apisRegExp (lib/apiPathParam2apiRegExp.js), so the first matching route in
+// stored order wins.
 func (f *FinalACL) API(path string) *ACLAPI {
 	if f == nil {
 		return nil

@@ -44,7 +44,7 @@ func tenantFixture(t *testing.T, expDate string) *tenantDoc {
 func TestKeyData(t *testing.T) {
 	p := newTestProvision()
 	past := time.Now().Add(-time.Hour).UnixMilli()
-	p.ingestTenant(tenantFixture(t, jsonInt(past)), time.Now().UnixMilli())
+	p.ingestTenant(tenantFixture(t, jsonInt(past)), time.Now().UnixMilli(), nil)
 	entry := p.keys["k1"]
 	now := time.Now().UnixMilli()
 
@@ -73,7 +73,7 @@ func TestKeyData(t *testing.T) {
 	}
 
 	p2 := newTestProvision()
-	p2.ingestTenant(tenantFixture(t, "0"), now)
+	p2.ingestTenant(tenantFixture(t, "0"), now, nil)
 	if keyData(p2.keys["k1"], "e2", now) == nil {
 		t.Error("an expDate of 0 never expires, as in Node.js")
 	}
@@ -108,7 +108,7 @@ func TestKeyDataEmptyRestrictions(t *testing.T) {
 	}
 	p := newTestProvision()
 	now := time.Now().UnixMilli()
-	p.ingestTenant(&tenant, now)
+	p.ingestTenant(&tenant, now, nil)
 	k := keyData(p.keys["3d1e2f3a4b5c6d7e8f90a1b2c3d4e5f6"], "5bbf311a", now)
 	if k == nil {
 		t.Fatal("the extKey resolves")
@@ -123,7 +123,7 @@ func TestKeyDataEmptyRestrictions(t *testing.T) {
 func TestReturnedValuesDoNotShareTheCache(t *testing.T) {
 	p := newTestProvision()
 	now := time.Now().UnixMilli()
-	p.ingestTenant(tenantFixture(t, "null"), now)
+	p.ingestTenant(tenantFixture(t, "null"), now, nil)
 	var prod productDoc
 	if err := json.Unmarshal([]byte(`{"packages":[{"code":"P_A","_TTL":0,"acl":{"dev":{"svc":{"1":{"access":true,"get":{"apis":{"/a":{"access":true}}}}}}}}]}`), &prod); err != nil {
 		t.Fatal(err)
@@ -224,7 +224,7 @@ func TestKeyDataApplicationACL(t *testing.T) {
 	d.Applications[0].ACL = map[string]interface{}{"dev": map[string]interface{}{"svc": map[string]interface{}{"1": map[string]interface{}{"access": true}}}}
 	p := newTestProvision()
 	now := time.Now().UnixMilli()
-	p.ingestTenant(d, now)
+	p.ingestTenant(d, now, nil)
 	k := keyData(p.keys["k1"], "e1", now)
 	if k.Application.ACL["svc"] == nil || k.Application.ACLAllEnv["dev"] == nil {
 		t.Fatalf("the application ACL for dev, and as stored: %+v", k.Application)
@@ -235,7 +235,7 @@ func TestKeyDataApplicationACL(t *testing.T) {
 		t.Error("each call returns a new value (S7)")
 	}
 	plain := newTestProvision()
-	plain.ingestTenant(tenantFixture(t, "null"), now)
+	plain.ingestTenant(tenantFixture(t, "null"), now, nil)
 	if k := keyData(plain.keys["k1"], "e1", now); k.Application.ACL != nil || k.Application.ACLAllEnv != nil {
 		t.Error("no acl, no override")
 	}

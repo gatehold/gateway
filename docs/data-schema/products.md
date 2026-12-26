@@ -31,7 +31,8 @@ Products and their packages. A package's ACL decides which services, versions an
 | `….<version>.access` | boolean | yes | | `true`: the service version needs a logged-in user; `false`: open. |
 | `….<version>.apisPermission` | string | | `restricted` | Only the APIs listed below are allowed. Absent: every API of the version is allowed. |
 | `….<version>.<method>` | object | | `get`, `post`, `put`, `delete`, `patch`, `head`, `options` | A version without methods gives its `access` to every API of the version, as Node.js reads it (keyACL/index.js:96-97). |
-| `….<method>.apis.<path>` | object | | the API path as in marketplace, `:param` allowed | |
+| `….<method>.apisPermission` | string | | `restricted` | The method's own: `restricted` allows only the method's listed APIs, any other string allows every API of the method even under a restricted version; absent: the version's applies (keyACL/index.js:88-93). |
+| `….<method>.apis.<path>` | object | | the API path as in marketplace, `:param` allowed | When several paths with parameters match a call, the first in stored order applies (lib/apiPathParam2apiRegExp.js), whatever their alphabetical order. |
 | `….<path>.access` | boolean | yes | | `true`: logged-in user needed; `false`: public. |
 | `….<path>.group` | string | | | The API group label. Not used for access. |
 | `createdBy`, `modifiedBy` | object | | `credential`, `requestId`, `at` | Who created and who last changed the record, written by the service that writes it. Not used by the gateway; any value is accepted. |

@@ -1916,6 +1916,74 @@
     }
   },
   {
+    "name": "acl_route_order_first_stored",
+    "about": "routes with path parameters that both match: the first in stored order wins (/:any/:id before /x/:id needs a token), whatever their alphabetical order",
+    "method": "GET",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_ORDER"
+    }
+  },
+  {
+    "name": "acl_route_order_first_stored_reverse",
+    "about": "the same with the public route stored first (/-x/:id before /:any/:id): public",
+    "method": "DELETE",
+    "path": "/conform/v1/-x/1",
+    "headers": {
+      "key": "$KEY_APP_ORDER"
+    }
+  },
+  {
+    "name": "acl_method_permission_unlisted",
+    "about": "apisPermission on a method restricts that method: an unlisted POST is refused (159) though the version is not restricted",
+    "method": "POST",
+    "path": "/conform/v1/unlisted",
+    "headers": {
+      "key": "$KEY_APP_PERM",
+      "Content-Type": "application/json"
+    },
+    "body": "{\"name\":\"conformance\"}"
+  },
+  {
+    "name": "acl_method_permission_listed",
+    "method": "POST",
+    "path": "/conform/v1/listed",
+    "headers": {
+      "key": "$KEY_APP_PERM",
+      "Content-Type": "application/json"
+    },
+    "body": "{\"name\":\"conformance\"}"
+  },
+  {
+    "name": "acl_method_permission_other_method",
+    "about": "a method without apisPermission takes the version's (none): an unlisted GET is allowed",
+    "method": "GET",
+    "path": "/conform/v1/unlisted",
+    "headers": {
+      "key": "$KEY_APP_PERM"
+    }
+  },
+  {
+    "name": "acl_method_permission_open",
+    "about": "apisPermission \"open\" on a method lifts the version's restriction for that method: an unlisted POST is allowed",
+    "method": "POST",
+    "path": "/conform/v2/unlisted",
+    "headers": {
+      "key": "$KEY_APP_PERM",
+      "Content-Type": "application/json"
+    },
+    "body": "{\"name\":\"conformance\"}"
+  },
+  {
+    "name": "acl_method_permission_open_other_method",
+    "about": "the version's restriction still holds for a method without its own: an unlisted GET is refused (159)",
+    "method": "GET",
+    "path": "/conform/v2/unlisted",
+    "headers": {
+      "key": "$KEY_APP_PERM"
+    }
+  },
+  {
     "name": "soajs_acl_app_narrow",
     "method": "GET",
     "path": "/soajs/acl",
