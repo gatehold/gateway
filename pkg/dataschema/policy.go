@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+
+	"github.com/gatehold/gateway/pkg/lib"
 )
 
 // The policies say, for each collection, how a document that does not match its schema is read
@@ -92,8 +94,53 @@ func prepareTenant(r *Reading) {
 		for i := range list {
 			readTTL(r, p("applications", strconv.Itoa(i), "_TTL"))
 		}
+		for i := range list {
+			readGeoEntries(r, p("applications", strconv.Itoa(i)))
+		}
 		for _, i := range indexesDesc(list) {
 			prepareAppACL(r, p("applications", strconv.Itoa(i)))
+		}
+	}
+}
+
+// The IP lists, as the Node.js matcher reads their entries (soajs.controller mw/mt/utils.js): an
+// entry that is not a string, or that netmask does not parse, matches no address. Such an entry is
+// reported by its index, never by its text.
+const (
+	ipWhitelistRef = "soajs.controller mw/mt/utils.js:40-60, 252-263 (mt.whitelist.ips)"
+	ipGeoRef       = "soajs.controller mw/mt/utils.js:40-60, 387-395 (extKey geo allow and deny)"
+)
+
+// readIPEntry reports an IP list entry the Node.js matcher does not read. The entry is kept: the
+// gateway skips it as Node.js does.
+func readIPEntry(r *Reading, path []string, entry interface{}, ref string) {
+	s, isString := entry.(string)
+	switch {
+	case !isString:
+		r.ReadAs(path, ref+": not a string, the entry matches no address")
+	case !lib.IPEntryReadable(s):
+		r.ReadAs(path, ref+": not an address the Node.js matcher reads, the entry matches no address")
+	}
+}
+
+// readGeoEntries reports the entries of an application's extKey geo lists that the Node.js matcher
+// does not read. The lists are read as they are: the gateway skips such an entry as Node.js does.
+func readGeoEntries(r *Reading, app []string) {
+	keys, _ := r.Get(append(append([]string{}, app...), "keys")...)
+	keyList, _ := keys.([]interface{})
+	for j := range keyList {
+		extPath := append(append([]string{}, app...), "keys", strconv.Itoa(j), "extKeys")
+		exts, _ := r.Get(extPath...)
+		extList, _ := exts.([]interface{})
+		for k := range extList {
+			for _, side := range []string{"allow", "deny"} {
+				listPath := append(append([]string{}, extPath...), strconv.Itoa(k), "geo", side)
+				v, _ := r.Get(listPath...)
+				entries, _ := v.([]interface{})
+				for n, e := range entries {
+					readIPEntry(r, append(append([]string{}, listPath...), strconv.Itoa(n)), e, ipGeoRef)
+				}
+			}
 		}
 	}
 }
@@ -636,9 +683,14 @@ func prepareCustom(r *Reading) {
 	if wl, ok := r.Get("value", "mt", "whitelist"); ok {
 		const ref = "soajs.controller mw/mt/utils.js:269-291 (ips only as an array; acl and oauth, truthiness)"
 		if m, isMap := wl.(map[string]interface{}); isMap {
-			if _, isList := m["ips"].([]interface{}); !isList {
+			if list, isList := m["ips"].([]interface{}); !isList {
 				r.Drop(p("value", "mt", "whitelist"), ref, ReadAsNode)
 			} else {
+				// an entry that is not a string or not an address the Node.js matcher reads is kept as
+				// it is: it matches no address
+				for i, e := range list {
+					readIPEntry(r, p("value", "mt", "whitelist", "ips", strconv.Itoa(i)), e, ipWhitelistRef)
+				}
 				r.NoteBool(p("value", "mt", "whitelist", "acl"), ref)
 				r.NoteBool(p("value", "mt", "whitelist", "oauth"), ref)
 			}

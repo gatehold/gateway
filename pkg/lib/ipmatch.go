@@ -1,4 +1,4 @@
-package middleware
+package lib
 
 import (
 	"math"
@@ -39,8 +39,15 @@ var (
 		`)(?:%[0-9a-zA-Z-.:]{1,})?$`)
 )
 
-// matchIPPattern reports whether a client address matches an IP list entry, as Node.js decides.
-func matchIPPattern(clientIP, pattern string) bool {
+// IPEntryReadable reports whether the Node.js matcher reads an IP list entry: an entry it does not
+// read matches no address.
+func IPEntryReadable(entry string) bool {
+	_, ok := parseNetmask(fromUTF8(entry))
+	return ok
+}
+
+// MatchIP reports whether a client address matches an IP list entry, as Node.js decides.
+func MatchIP(clientIP, pattern string) bool {
 	block, ok := parseNetmask(fromUTF8(pattern))
 	if !ok {
 		return false

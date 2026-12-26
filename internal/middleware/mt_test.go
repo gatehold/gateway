@@ -296,3 +296,20 @@ func TestMT_KeyWithoutApplicationPackage(t *testing.T) {
 		t.Errorf("got %d %s, want 153", rec.Code, rec.Body.String())
 	}
 }
+
+// mt.whitelist.ips entries that are not strings match no address, as in Node.js
+// (mw/mt/utils.js:252-263): next to a matching entry the caller is whitelisted, alone they give
+// no whitelist.
+func TestMTWhitelistEntriesNotStrings(t *testing.T) {
+	reg := func(ips []interface{}) *types.RegistryData {
+		return &types.RegistryData{CustomRegistry: map[string]interface{}{"gateway": map[string]interface{}{"value": map[string]interface{}{
+			"mt": map[string]interface{}{"whitelist": map[string]interface{}{"ips": ips, "acl": true, "oauth": true}},
+		}}}}
+	}
+	if skipACL, skipOAuth := CheckMTWhitelist(reg([]interface{}{5.0, true, "192.0.2.10"}), "192.0.2.10"); !skipACL || !skipOAuth {
+		t.Error("a matching entry next to entries that are not strings")
+	}
+	if skipACL, skipOAuth := CheckMTWhitelist(reg([]interface{}{5.0, true, map[string]interface{}{}}), "192.0.2.10"); skipACL || skipOAuth {
+		t.Error("only entries that are not strings")
+	}
+}

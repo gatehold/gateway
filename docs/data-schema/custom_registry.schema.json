@@ -552,9 +552,7 @@
                     "properties": {
                       "ips": {
                         "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
+                        "items": {}
                       },
                       "acl": {},
                       "oauth": {}
