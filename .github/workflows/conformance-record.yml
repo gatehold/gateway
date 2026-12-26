@@ -1,6 +1,6 @@
 name: Conformance record
 
-# Checks the recordings against the Node.js gateway they come from: soajs.controller 4.3.42.
+# Checks the recordings against the Node.js gateway: soajs.controller 4.3.43 (143c41b).
 # - The conformance cases run against Node.js and are compared with golden/ under the same rules
 #   as for Go (each case's ignoreFields, dropFields and compareJSON; the gateway's own version).
 #   A plain re-record cannot be compared byte for byte: every answer carries its timestamp.
@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 env:
-  NODE_CONTROLLER_TAG: '4.3.42'
+  NODE_CONTROLLER_TAG: '4.3.43'
 
 jobs:
   record:

@@ -134,6 +134,16 @@ func TestGetRecord(t *testing.T) {
 	if !reflect.DeepEqual(rec["groupsConfig"], want) {
 		t.Errorf("groupsConfig: %v", rec["groupsConfig"])
 	}
+	// with an id, by that id only
+	if _, ok := s.filters[0]["_id"]; !ok || len(s.filters[0]) != 1 {
+		t.Errorf("looked up by %v", s.filters[0])
+	}
+
+	// without an id, by username
+	s.filters = nil
+	if _, err := d.GetRecord(ctx, nil, tenant, "owner", ""); err != nil {
+		t.Fatal(err)
+	}
 	if !reflect.DeepEqual(s.filters[0], bson.M{"username": "owner"}) {
 		t.Errorf("looked up by %v", s.filters[0])
 	}
@@ -142,7 +152,7 @@ func TestGetRecord(t *testing.T) {
 		username string
 		code     int
 	}{{"paused", 406}, {"pending", 405}, {"ghost", 403}, {"outsider", 407}} {
-		if _, err := d.GetRecord(ctx, nil, tenant, c.username, "6a0e000000000000000000ff"); code(err) != c.code {
+		if _, err := d.GetRecord(ctx, nil, tenant, c.username, ""); code(err) != c.code {
 			t.Errorf("%s: got %v, want %d", c.username, err, c.code)
 		}
 	}
@@ -484,5 +494,68 @@ func TestResolveMembership(t *testing.T) {
 	}
 	if ResolveMembership(config, "AVAPP", []interface{}{}) != "" {
 		t.Error("no memberships")
+	}
+}
+
+// With an id the user is looked up by that id only, whoever holds the username or the email the
+// username reads as; without an id by phone, username or email as before.
+func TestGetRecordIDFirst(t *testing.T) {
+	const (
+		a    = "6b3000000000000000000a01"
+		b    = "6b3000000000000000000b01"
+		c    = "6b3000000000000000000c01"
+		dd   = "6b3000000000000000000d01"
+		gone = "6b30000000000000000000ff"
+		e    = "6b3000000000000000000e01"
+		f    = "6b3000000000000000000f01"
+		g    = "6b3000000000000000000a02"
+	)
+	user := func(id, username, email string) map[string]interface{} {
+		return doc(`{"_id":"` + id + `","username":"` + username + `","email":"` + email + `","status":"active","tenant":{"id":"` + home + `","code":"DBTN"},"groups":[],"config":{},"profile":{}}`)
+	}
+	s := &fakeStore{users: []map[string]interface{}{
+		user(a, "alice2", "alice2@example.test"),
+		user(b, "alice", "alice@example.test"),
+		user(c, "a@example.test", "c@example.test"),
+		user(dd, "dee", "a@example.test"),
+	}}
+	for id, status := range map[string]string{e: "inactive", f: "pendingJoin", g: "locked"} {
+		u := user(id, "u"+id[len(id)-3:], id+"@example.test")
+		u["status"] = status
+		s.users = append(s.users, u)
+	}
+	d := testDriver(s)
+	ctx := context.Background()
+	tenant := Tenant{ID: home, Code: "DBTN"}
+	for _, x := range []struct {
+		name, username, id, want string
+		code                     int
+	}{
+		{"by id, not the user holding the username", "alice", a, a, 0},
+		{"an id not stored, whoever holds the username", "alice", gone, "", 403},
+		{"by id, not the user holding the email", "a@example.test", c, c, 0},
+		{"an id not stored, whoever holds the email", "a@example.test", gone, "", 403},
+		{"by username without an id", "alice", "", b, 0},
+		{"by email without an id", "a@example.test", "", dd, 0},
+		{"by id without a username", "", a, a, 0},
+		// with a username, the user found by id must be active, as a user found by name
+		{"an inactive user, its own username", "ue01", e, "", 406},
+		{"an inactive user, another user's username", "alice", e, "", 406},
+		{"an inactive user, a username nobody holds", "nobody", e, "", 406},
+		{"a pending user", "uf01", f, "", 405},
+		{"a user of another status", "ua02", g, "", 403},
+		// by id alone, as before
+		{"an inactive user by id alone", "", e, e, 0},
+	} {
+		rec, err := d.GetRecord(ctx, nil, tenant, x.username, x.id)
+		if x.code != 0 {
+			if code(err) != x.code || rec != nil {
+				t.Errorf("%s: %v %v, want %d", x.name, rec, err, x.code)
+			}
+			continue
+		}
+		if err != nil || rec["_id"] != x.want {
+			t.Errorf("%s: %v %v, want %s", x.name, rec, err, x.want)
+		}
 	}
 }

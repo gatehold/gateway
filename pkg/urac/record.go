@@ -128,6 +128,22 @@ func (d *Driver) storeFor(reg *types.RegistryData) (Store, error) {
 	return &mongoStore{db: db, logger: d.logger}, nil
 }
 
+// activeOnly passes an active user: pending is 405, inactive 406, any other status no user (403).
+func (d *Driver) activeOnly(record map[string]interface{}) (map[string]interface{}, error) {
+	status, _ := record["status"].(string)
+	switch {
+	case status == "active":
+		return record, nil
+	case containsPending(status):
+		d.logger.Error("user status is pending", zap.String("_id", str(record["_id"])), zap.String("status", status))
+		return nil, driverError(405, "")
+	case status == "inactive":
+		d.logger.Error("user status is inactive", zap.String("_id", str(record["_id"])))
+		return nil, driverError(406, "")
+	}
+	return nil, nil
+}
+
 // Tenant is the tenant of the request, as the urac driver sees it.
 type Tenant struct {
 	ID      string
@@ -145,8 +161,9 @@ type Roaming struct {
 	TenantMetaDB interface{}
 }
 
-// GetRecord reads the user as soajs.urac.driver getRecord does: by email when the username looks
-// like one, by username, else by _id; only an active user found by name passes. The user must
+// GetRecord reads the user as soajs.urac.driver getRecord does: by _id when an id is given, else
+// by email when the username looks like one, else by username. A user found by name, or by id with
+// a username, must be active; by id alone the status is not checked. The user must
 // have access to the tenant: its home tenant, an invitation (config.allowedTenants), roaming, or
 // the custom registry urac autoRoaming. Under another tenant the user carries that tenant and
 // only the groups it grants there. The groups' allowed packages are merged into
@@ -158,6 +175,20 @@ func (d *Driver) GetRecord(ctx context.Context, reg *types.RegistryData, tenant 
 	}
 	var record map[string]interface{}
 	switch {
+	case id != "":
+		oid, err := primitive.ObjectIDFromHex(id)
+		if err != nil {
+			return nil, driverError(404, "")
+		}
+		record, err = store.FindUser(ctx, bson.M{"_id": oid})
+		if err != nil {
+			return nil, driverError(400, err.Error())
+		}
+		if record != nil && username != "" {
+			if record, err = d.activeOnly(record); err != nil {
+				return nil, err
+			}
+		}
 	case username != "":
 		email, err := IsEmail(username)
 		if err != nil {
@@ -172,27 +203,9 @@ func (d *Driver) GetRecord(ctx context.Context, reg *types.RegistryData, tenant 
 			return nil, driverError(400, err.Error())
 		}
 		if record != nil {
-			status, _ := record["status"].(string)
-			switch {
-			case status == "active":
-			case containsPending(status):
-				d.logger.Error("user status is pending", zap.String("_id", str(record["_id"])), zap.String("status", status))
-				return nil, driverError(405, "")
-			case status == "inactive":
-				d.logger.Error("user status is inactive", zap.String("_id", str(record["_id"])))
-				return nil, driverError(406, "")
-			default:
-				record = nil
+			if record, err = d.activeOnly(record); err != nil {
+				return nil, err
 			}
-		}
-	case id != "":
-		oid, err := primitive.ObjectIDFromHex(id)
-		if err != nil {
-			return nil, driverError(404, "")
-		}
-		record, err = store.FindUser(ctx, bson.M{"_id": oid})
-		if err != nil {
-			return nil, driverError(400, err.Error())
 		}
 	}
 	if record == nil {
