@@ -164,6 +164,7 @@ var brokenFixture = map[string]Policy{
 	"products/6a0e00000000000000000098":        Products,       // CNFP: an API rule without access, a version without methods
 	"marketplace/6a0e000000000000000000b4":     Marketplace,    // oauth: interConnect null
 	"custom_registry/6a0e000000000000000000d4": CustomRegistry, // dashboard gateway: gotoService.monitor "on" next to events
+	"custom_registry/6a0e000000000000000000d1": CustomRegistry, // dev gateway: a number among mt.whitelist.ips
 	"groups/6a0e00000000000000000095":          Groups,         // brokenrole: allowedPackages.DSBRD a string
 }
 

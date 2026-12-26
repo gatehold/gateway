@@ -2957,7 +2957,7 @@
   },
   {
     "name": "ip_list_whitelist_unread_and_match",
-    "about": "mt.whitelist ips: \"10.0.0.0/33\", \" 10.1.2.3\", then readable entries, oauth true; the caller 198.51.100.7 matches a readable entry, a private API without a token",
+    "about": "mt.whitelist ips: \"10.0.0.0/33\", \" 10.1.2.3\", the number 5, then readable entries, oauth true; the caller 198.51.100.7 matches a readable entry, a private API without a token",
     "method": "GET",
     "path": "/conform/v1/private/hello",
     "headers": {
@@ -3056,12 +3056,40 @@
   },
   {
     "name": "ip_list_whitelist_unread_and_match_again",
-    "about": "mt.whitelist ips: \"10.0.0.0/33\", \" 10.1.2.3\", then readable entries, oauth true; the caller 198.51.100.7 matches a readable entry, a private API without a token (again, once the entries were read before)",
+    "about": "mt.whitelist ips: \"10.0.0.0/33\", \" 10.1.2.3\", the number 5, then readable entries, oauth true; the caller 198.51.100.7 matches a readable entry, a private API without a token (again, once the entries were read before)",
     "method": "GET",
     "path": "/conform/v1/private/hello",
     "headers": {
       "key": "$KEY_DEFAULT",
       "X-Real-IP": "198.51.100.7"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_whitelist_number_and_match",
+    "about": "mt.whitelist ips: \"10.0.0.0/33\", \" 10.1.2.3\", the number 5, then readable entries, oauth true; the caller 192.0.2.10 matches the address entry, a private API without a token",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "192.0.2.10"
+    },
+    "compareJSON": true,
+    "dropFields": [
+      "awareness"
+    ]
+  },
+  {
+    "name": "ip_list_whitelist_number_and_match_again",
+    "about": "mt.whitelist ips: \"10.0.0.0/33\", \" 10.1.2.3\", the number 5, then readable entries, oauth true; the caller 192.0.2.10 matches the address entry, a private API without a token (again, once the entries were read before)",
+    "method": "GET",
+    "path": "/conform/v1/private/hello",
+    "headers": {
+      "key": "$KEY_DEFAULT",
+      "X-Real-IP": "192.0.2.10"
     },
     "compareJSON": true,
     "dropFields": [

@@ -227,12 +227,26 @@ func TestConformance(t *testing.T) {
 				"tenants 6a0e00000000000000000004 /applications/0/keys/0/extKeys/0/device dropped piece",
 				"products 6a0e00000000000000000098 /packages/0/acl/dev/conform/1/get/apis/~1public~1hello/access read-as-node",
 				"marketplace 6a0e000000000000000000b4 /versions/0/interConnect read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/0/geo/deny/0 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/0/geo/deny/1 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/0/geo/deny/2 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/1/geo/allow/0 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/1/geo/allow/1 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/1/geo/allow/2 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/2/geo/allow/0 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/2/geo/allow/1 read-as-node",
+				"tenants 6a0e00000000000000000001 /applications/8/keys/0/extKeys/2/geo/allow/2 read-as-node",
+				"custom_registry 6a0e000000000000000000d1 /value/mt/whitelist/ips/0 read-as-node",
+				"custom_registry 6a0e000000000000000000d1 /value/mt/whitelist/ips/1 read-as-node",
+				"custom_registry 6a0e000000000000000000d1 /value/mt/whitelist/ips/2 read-as-node",
 			},
 			dashboardMaintenance: {
 				"custom_registry 6a0e000000000000000000d4 /value/gotoService/monitor dropped piece",
 				"users 6a0e0000000000000000009c /groupsConfig/allowedPackages/DSBRD data problem",
 				"users 6a0e0000000000000000009d /groupsConfig/allowedPackages/DSBRD data problem",
 				"groups 6a0e00000000000000000095 /config/allowedPackages/DSBRD fell back to key package",
+				"custom_registry 6a0e000000000000000000d4 /value/mt/whitelist/ips/0 read-as-node",
+				"custom_registry 6a0e000000000000000000d4 /value/mt/whitelist/ips/1 read-as-node",
 			},
 		}
 		for base, lines := range want {
@@ -268,7 +282,7 @@ func TestConformance(t *testing.T) {
 					t.Errorf("%s/schemaProblems lists %q: %s", base, l, body)
 				}
 			}
-			for _, secret := range []string{vars["KEY_BROKEN"], vars["KEY_CONSOLE"], "conformance oauth secret", "conformance fixture key"} {
+			for _, secret := range []string{vars["KEY_BROKEN"], vars["KEY_CONSOLE"], "conformance oauth secret", "conformance fixture key", "10.0.0.0/33", "10.1.2.3"} {
 				if strings.Contains(string(body), secret) {
 					t.Errorf("%s/schemaProblems shows a value", base)
 				}
