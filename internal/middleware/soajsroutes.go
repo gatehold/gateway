@@ -179,7 +179,7 @@ func proxyRoute(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, 
 		}
 		keyConfig := security.KeyConfig{Algorithm: regData.ServiceConfig.Key.Algorithm, Password: regData.ServiceConfig.Key.Password}
 		if _, err := security.DecryptKey(key, keyConfig); err != nil {
-			soajsCtx.Log.Warn(err.Error())
+			soajsCtx.Log.Warn(logErr(err))
 			WriteCode(w, 132)
 			return false
 		}
@@ -258,7 +258,7 @@ func soajsProxy(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, 
 	timeout := time.Duration(gw.RequestTimeout) * time.Second
 	target, err := lib.ParseAbsoluteURL(uri)
 	if err != nil {
-		soajsCtx.Log.Error("proxy: " + err.Error())
+		soajsCtx.Log.Error("proxy: " + logErr(err))
 		WriteCode(w, 135)
 		return
 	}
@@ -289,7 +289,7 @@ func soajsProxy(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, 
 	}
 	out, err := http.NewRequestWithContext(ctx, r.Method, address, body)
 	if err != nil {
-		soajsCtx.Log.Error("proxy: " + err.Error())
+		soajsCtx.Log.Error("proxy: " + logErr(err))
 		WriteCode(w, 135)
 		return
 	}
@@ -299,7 +299,7 @@ func soajsProxy(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, 
 	out.Header.Set("key", remoteKey)
 	resp, err := proxyTransport.RoundTrip(out)
 	if err != nil {
-		soajsCtx.Log.Error("proxy: " + err.Error())
+		soajsCtx.Log.Error("proxy: " + logErr(err))
 		WriteCode(w, 135)
 		return
 	}
@@ -312,7 +312,7 @@ func soajsProxy(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, 
 		return
 	}
 	if _, err := io.Copy(w, idleReader{resp.Body, idle}); err != nil {
-		soajsCtx.Log.Error("proxy: " + err.Error())
+		soajsCtx.Log.Error("proxy: " + logErr(err))
 	}
 }
 

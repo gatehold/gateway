@@ -11,11 +11,9 @@ import (
 	"github.com/gatehold/gateway/internal/config"
 	"github.com/gatehold/gateway/internal/server"
 	"github.com/gatehold/gateway/pkg/logger"
+	"github.com/gatehold/gateway/pkg/version"
 	"go.uber.org/zap"
 )
-
-// Version is set at build time via -ldflags
-var Version = "4.3.4"
 
 func main() {
 	// Version flag
@@ -23,7 +21,7 @@ func main() {
 	flag.Parse()
 
 	if *showVersion {
-		fmt.Printf("gateway version %s\n", Version)
+		fmt.Println(versionLine())
 		os.Exit(0)
 	}
 	// Load configuration
@@ -47,9 +45,7 @@ func main() {
 	}
 	defer log.Sync()
 
-	log.Info("starting SOAJS controller",
-		zap.String("version", Version),
-	)
+	logStart(log.Logger)
 
 	// Create server
 	srv := server.New(cfg, log.Logger)
@@ -67,6 +63,17 @@ func main() {
 		log.Error("server error", zap.Error(err))
 		os.Exit(1)
 	}
+}
+
+// versionLine is what -version prints; the version is pkg/version/version.json, the one
+// source the start line, /heartbeat and the MCP serverInfo also read.
+func versionLine() string {
+	return "gateway version " + version.Get()
+}
+
+// logStart logs the start line with the version from pkg/version/version.json.
+func logStart(log *zap.Logger) {
+	log.Info("starting SOAJS controller", zap.String("version", version.Get()))
 }
 
 // getLogFormat returns log format based on environment

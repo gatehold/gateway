@@ -145,7 +145,7 @@ jobs:
           if [ "${{ matrix.goos }}" = "windows" ]; then
             EXT=".exe"
           fi
-          go build -ldflags="-w -s -X main.Version=${{ steps.version.outputs.PACKAGE_VERSION }}" \
+          go build -ldflags="-w -s" \
             -o controller-${{ matrix.goos }}-${{ matrix.goarch }}${EXT} \
             ./cmd/controller
 

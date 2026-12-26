@@ -328,7 +328,7 @@ func (m *MCP) serviceTools(soajsCtx *SOAJSContext, service, ver string, config *
 	uri := "http://" + host + ":" + strconv.Itoa(mcpMaintenancePort(regData, service)) + "/mcp/tools"
 	resp, err := m.request(context.Background(), uri, http.MethodGet, nil, nil, config.timeout)
 	if err != nil {
-		soajsCtx.Log.Error("MCP: could not get the tools of [" + key + "]: " + err.Error())
+		soajsCtx.Log.Error("MCP: could not get the tools of [" + key + "]: " + logErr(err))
 		return store(nil, config.errorTTL)
 	}
 	var tools []interface{}
@@ -764,8 +764,8 @@ func (m *MCP) callTool(r *http.Request, soajsCtx *SOAJSContext, config *mcpConfi
 	}
 	resp, err := m.request(r.Context(), uri, method, headers, payload, config.timeout)
 	if err != nil {
-		soajsCtx.Log.Error("MCP: call of [" + entry.service + "@" + entry.version + " " + str(entry.tool.m["m"]) + " " + str(entry.tool.m["v"]) + "] failed: " + err.Error())
-		return failed("The call failed: " + err.Error())
+		soajsCtx.Log.Error("MCP: call of [" + entry.service + "@" + entry.version + " " + str(entry.tool.m["m"]) + " " + str(entry.tool.m["v"]) + "] failed: " + logErr(err))
+		return failed(mcpCallFailed(err))
 	}
 	if result := mcpPolicyResult(resp); result != nil {
 		return result
@@ -797,6 +797,29 @@ type mcpResponse struct {
 }
 
 var errMCPTimeout = errors.New("Request timed out")
+
+// mcpStatusError is a call whose service answered with a status but whose answer could not be
+// read in full.
+type mcpStatusError struct {
+	status int
+	err    error
+}
+
+func (e *mcpStatusError) Error() string { return e.err.Error() }
+func (e *mcpStatusError) Unwrap() error { return e.err }
+
+// mcpCallFailed is the text the agent gets for a call that failed: never the error text, which
+// can carry the service's internal host:port and the call's query string.
+func mcpCallFailed(err error) string {
+	if errors.Is(err, errMCPTimeout) {
+		return "The call failed: " + errMCPTimeout.Error()
+	}
+	var se *mcpStatusError
+	if errors.As(err, &se) {
+		return "The call failed: the service answered HTTP " + strconv.Itoa(se.status) + " but its answer could not be read"
+	}
+	return "The call failed: the service did not answer"
+}
 
 // request sends a request and reads its answer, at most 5 MB; it fails after timeout without
 // traffic.
@@ -844,10 +867,13 @@ func (m *MCP) request(ctx context.Context, uri, method string, headers map[strin
 	var buf bytes.Buffer
 	n, err := io.Copy(&buf, io.LimitReader(idleReader{resp.Body, idle}, mcpMaxResponse+1))
 	if n > mcpMaxResponse {
-		return nil, errors.New("Response larger than " + strconv.Itoa(mcpMaxResponse) + " bytes")
+		return nil, &mcpStatusError{resp.StatusCode, errors.New("Response larger than " + strconv.Itoa(mcpMaxResponse) + " bytes")}
 	}
 	if err != nil {
-		return nil, wrap(err)
+		if err = wrap(err); err == errMCPTimeout {
+			return nil, err
+		}
+		return nil, &mcpStatusError{resp.StatusCode, err}
 	}
 	text := utf8Body(buf.Bytes())
 	out := &mcpResponse{status: resp.StatusCode, text: text}
