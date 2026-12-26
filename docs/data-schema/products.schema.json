@@ -83,6 +83,9 @@
                     "get": {
                       "type": "object",
                       "properties": {
+                        "apisPermission": {
+                          "type": "string"
+                        },
                         "apis": {
                           "type": "object",
                           "additionalProperties": {
@@ -110,6 +113,9 @@
                     "post": {
                       "type": "object",
                       "properties": {
+                        "apisPermission": {
+                          "type": "string"
+                        },
                         "apis": {
                           "type": "object",
                           "additionalProperties": {
@@ -137,6 +143,9 @@
                     "put": {
                       "type": "object",
                       "properties": {
+                        "apisPermission": {
+                          "type": "string"
+                        },
                         "apis": {
                           "type": "object",
                           "additionalProperties": {
@@ -164,6 +173,9 @@
                     "delete": {
                       "type": "object",
                       "properties": {
+                        "apisPermission": {
+                          "type": "string"
+                        },
                         "apis": {
                           "type": "object",
                           "additionalProperties": {
@@ -191,6 +203,9 @@
                     "patch": {
                       "type": "object",
                       "properties": {
+                        "apisPermission": {
+                          "type": "string"
+                        },
                         "apis": {
                           "type": "object",
                           "additionalProperties": {
@@ -218,6 +233,9 @@
                     "head": {
                       "type": "object",
                       "properties": {
+                        "apisPermission": {
+                          "type": "string"
+                        },
                         "apis": {
                           "type": "object",
                           "additionalProperties": {
@@ -245,6 +263,9 @@
                     "options": {
                       "type": "object",
                       "properties": {
+                        "apisPermission": {
+                          "type": "string"
+                        },
                         "apis": {
                           "type": "object",
                           "additionalProperties": {

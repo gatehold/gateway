@@ -303,6 +303,14 @@ func (u *User) ACL() map[string]interface{} {
 	return u.acl.ACL
 }
 
+// ACLOrder is the stored order of the routes of the user's ACL.
+func (u *User) ACLOrder() types.ACLOrder {
+	if u.acl == nil {
+		return nil
+	}
+	return u.acl.Order
+}
+
 // ACLAllEnv is the user's ACL by environment, nil when the user has none.
 func (u *User) ACLAllEnv() map[string]interface{} {
 	if u.acl == nil || u.acl.ACLAllEnv == nil {

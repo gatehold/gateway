@@ -34,6 +34,11 @@ func runKeyACL(t *testing.T, method, uri string) (*httptest.ResponseRecorder, *t
 
 func runKeyACLWith(t *testing.T, key *types.Key, method, uri string) (*httptest.ResponseRecorder, *types.ServiceParams) {
 	t.Helper()
+	return runKeyACLPackage(t, key, keyACLPackage(), method, uri)
+}
+
+func runKeyACLPackage(t *testing.T, key *types.Key, pkg *types.Package, method, uri string) (*httptest.ResponseRecorder, *types.ServiceParams) {
+	t.Helper()
 	var params *types.ServiceParams
 	inner := KeyACL()(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		params = GetSOAJSContext(r.Context()).Controller.ServiceParams
@@ -42,7 +47,7 @@ func runKeyACLWith(t *testing.T, key *types.Key, method, uri string) (*httptest.
 	handler := Context(zap.NewNop(), "dev")(URL(nil)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := GetSOAJSContext(r.Context())
 		ctx.Key = key
-		ctx.Controller.ServiceParams.Package = keyACLPackage()
+		ctx.Controller.ServiceParams.Package = pkg
 		inner.ServeHTTP(w, r)
 	})))
 	rec := httptest.NewRecorder()
@@ -118,8 +123,8 @@ func TestKeyACLApplicationACL(t *testing.T) {
 }
 
 // apisPermission on a method is the method's, else the version's, in both directions
-// (mw/keyACL/index.js:88-93, mw/mt/utils.js:328-331); the reader leaves a value that is not
-// "restricted" as "" on the method, so it still overrides a restricted version.
+// (mw/keyACL/index.js:88-93, mw/mt/utils.js:328-331): a method value that is not "restricted"
+// ("open", or "" for what the reader read as "") lifts a restricted version for that method.
 func TestKeyFinalACLMethodAPIsPermission(t *testing.T) {
 	listed := map[string]interface{}{"apis": map[string]interface{}{"/listed": map[string]interface{}{"access": false}}}
 	with := func(m map[string]interface{}, perm interface{}) map[string]interface{} {
@@ -139,14 +144,95 @@ func TestKeyFinalACLMethodAPIsPermission(t *testing.T) {
 		{"restricted method, version not, unlisted", map[string]interface{}{"access": false, "get": listed, "post": with(listed, "restricted")}, "post", "/unlisted", 159},
 		{"restricted method, version not, listed", map[string]interface{}{"access": false, "get": listed, "post": with(listed, "restricted")}, "post", "/listed", 0},
 		{"restricted method, another method unlisted", map[string]interface{}{"access": false, "get": listed, "post": with(listed, "restricted")}, "get", "/unlisted", 0},
-		{"open method, restricted version, unlisted", map[string]interface{}{"access": false, "apisPermission": "restricted", "get": listed, "post": with(listed, "")}, "post", "/unlisted", 0},
+		{"open method, restricted version, unlisted", map[string]interface{}{"access": false, "apisPermission": "restricted", "get": listed, "post": with(listed, "open")}, "post", "/unlisted", 0},
 		{"open method, restricted version, another method unlisted", map[string]interface{}{"access": false, "apisPermission": "restricted", "get": listed, "post": with(listed, "")}, "get", "/unlisted", 159},
+		{"\"\" method, restricted version, unlisted", map[string]interface{}{"access": false, "apisPermission": "restricted", "post": with(listed, "")}, "post", "/unlisted", 0},
 		{"restricted version, method without one, unlisted", map[string]interface{}{"access": false, "apisPermission": "restricted", "post": listed}, "post", "/unlisted", 159},
 	}
 	for _, tt := range tests {
-		params := &types.ServiceParams{ACL: keyFinalACL(tt.version, tt.method), URLInfo: &types.URLInfo{ServicePath: tt.path}}
+		params := &types.ServiceParams{ACL: keyFinalACL(tt.version, tt.method, nil), URLInfo: &types.URLInfo{ServicePath: tt.path}}
 		if code := apiCheck(params, false); code != tt.code {
 			t.Errorf("%s: code %d, want %d", tt.name, code, tt.code)
+		}
+	}
+}
+
+// Routes with path parameters that both match: the first in stored order applies, as Node.js
+// builds apisRegExp in reverse stored order and keeps the last match (lib/apiPathParam2apiRegExp.js).
+func TestKeyFinalACLStoredOrder(t *testing.T) {
+	version := map[string]interface{}{"access": false, "get": map[string]interface{}{"apis": map[string]interface{}{
+		"/:any/:id": map[string]interface{}{"access": true},
+		"/x/:id":    map[string]interface{}{"access": false},
+		"/x/list":   map[string]interface{}{"access": false},
+	}}}
+	for _, tt := range []struct {
+		name   string
+		stored []string
+		want   string
+	}{
+		{"/:any/:id stored first", []string{"/:any/:id", "/x/:id", "/x/list"}, "/:any/:id"},
+		{"/x/:id stored first", []string{"/x/list", "/x/:id", "/:any/:id"}, "/x/:id"},
+		{"a route the order does not name comes after it", []string{"/x/:id"}, "/x/:id"},
+		{"no order: sorted, the first wins", nil, "/:any/:id"},
+	} {
+		final := keyFinalACL(version, "get", tt.stored)
+		if api := final.API("/x/1"); api == nil || api.Route != tt.want {
+			t.Errorf("%s: %+v, want %s", tt.name, api, tt.want)
+		}
+		if api := final.API("/x/list"); api == nil || api.Route != "/x/list" {
+			t.Errorf("%s: an exact route first: %+v", tt.name, api)
+		}
+	}
+}
+
+// keyACL takes the order of the ACL it reads: the application's when its own ACL has the service,
+// else the package's, for the version it chose.
+func TestKeyACLStoredOrder(t *testing.T) {
+	apis := func() map[string]interface{} {
+		return map[string]interface{}{"access": false, "get": map[string]interface{}{"apis": map[string]interface{}{
+			"/:any/:id": map[string]interface{}{"access": true},
+			"/x/:id":    map[string]interface{}{"access": false},
+		}}}
+	}
+	anyFirst := []string{"/:any/:id", "/x/:id"}
+	xFirst := []string{"/x/:id", "/:any/:id"}
+	pkg := &types.Package{Code: "P_D", ACL: map[string]interface{}{"svc": map[string]interface{}{"1x2": apis()}},
+		Order: types.ACLOrder{{Service: "svc", Version: "1x2", Method: "get"}: anyFirst}}
+	_, params := runKeyACLPackage(t, &types.Key{}, pkg, "GET", "/svc/x/1")
+	if api := params.ACL.API("/x/1"); api == nil || api.Route != "/:any/:id" || params.URLInfo.ServiceVersion != "1.2" {
+		t.Errorf("the package's order: %+v %q", api, params.URLInfo.ServiceVersion)
+	}
+	_, params = runKeyACLPackage(t, &types.Key{}, pkg, "GET", "/svc/v1.2/x/1")
+	if api := params.ACL.API("/x/1"); api == nil || api.Route != "/:any/:id" {
+		t.Errorf("the package's order, version requested: %+v", api)
+	}
+	key := &types.Key{Application: types.KeyApplication{
+		ACL:      map[string]interface{}{"svc": map[string]interface{}{"1x2": apis()}},
+		ACLOrder: types.ACLOrder{{Service: "svc", Version: "1x2", Method: "get"}: xFirst},
+	}}
+	_, params = runKeyACLPackage(t, key, pkg, "GET", "/svc/x/1")
+	if api := params.ACL.API("/x/1"); api == nil || api.Route != "/x/:id" {
+		t.Errorf("the application's order: %+v", api)
+	}
+}
+
+// The user's ACL is matched in its stored order too (mw/mt/utils.js:320-336).
+func TestUracFinalACLStoredOrder(t *testing.T) {
+	acl := map[string]interface{}{"svc": map[string]interface{}{"1": map[string]interface{}{"access": false,
+		"get": map[string]interface{}{"apis": map[string]interface{}{
+			"/:any/:id": map[string]interface{}{"access": true},
+			"/x/:id":    map[string]interface{}{"access": false},
+		}}}}}
+	for stored, want := range map[string]string{"/:any/:id": "/:any/:id", "/x/:id": "/x/:id"} {
+		other := "/x/:id"
+		if stored == other {
+			other = "/:any/:id"
+		}
+		order := types.ACLOrder{{Service: "svc", Version: "1", Method: "get"}: {stored, other}}
+		params := &types.ServiceParams{URLInfo: &types.URLInfo{ServiceName: "svc"}}
+		final := uracFinalACL(acl, order, params, "get")
+		if api := final.API("/x/1"); api == nil || api.Route != want || params.URLInfo.ServiceVersion != "1" {
+			t.Errorf("%s stored first: %+v %q", stored, api, params.URLInfo.ServiceVersion)
 		}
 	}
 }

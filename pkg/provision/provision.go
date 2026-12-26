@@ -366,7 +366,7 @@ func (p *MongoProvision) loadTenants(ctx context.Context, filter bson.M) (map[st
 			p.forgetTenant(dataschema.DocumentID(cursor.Current))
 			continue
 		}
-		for k := range p.ingestTenant(&t, now) {
+		for k := range p.ingestTenant(&t, now, applicationOrders(cursor.Current, p.env)) {
 			produced[k] = true
 		}
 	}
@@ -396,7 +396,8 @@ func (p *MongoProvision) forgetKeys(id string, now map[string]bool) {
 	}
 }
 
-func (p *MongoProvision) ingestTenant(t *tenantDoc, now int64) map[string]bool {
+// ingestTenant caches a tenant's keys; orders are its applications' route orders, by appId.
+func (p *MongoProvision) ingestTenant(t *tenantDoc, now int64, orders map[string]types.ACLOrder) map[string]bool {
 	tenant := types.KeyTenant{
 		Name:    t.Name,
 		ID:      t.ID,
@@ -424,6 +425,9 @@ func (p *MongoProvision) ingestTenant(t *tenantDoc, now int64) map[string]bool {
 	for _, app := range t.Applications {
 		application := types.KeyApplication{Product: app.Product, Package: app.Package, AppID: app.AppID}
 		application.ACL, application.ACLAllEnv = appACL(app.ACL, p.env)
+		if application.ACL != nil {
+			application.ACLOrder = orders[app.AppID]
+		}
 		for _, k := range app.Keys {
 			config, _ := k.Config[p.env].(map[string]interface{})
 			if config == nil {
@@ -485,6 +489,10 @@ func (p *MongoProvision) loadPackages(ctx context.Context, filter bson.M, code s
 			continue
 		}
 		entries := packageEntries(&prod, p.env, code, now)
+		orders := packageOrders(cursor.Current, p.env)
+		for c, e := range entries {
+			e.pkg.Order = orders[c]
+		}
 		for c, d := range damage {
 			if code != "" && c != code {
 				continue

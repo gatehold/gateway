@@ -115,7 +115,7 @@ func Urac(driver *urac.Driver, prov provision.Provision, reg registry.Registry, 
 
 			// the gateway's API answers with the caller's ACL; it has no final ACL
 			if acl := user.ACL(); acl != nil && !params.GatewayAPI {
-				params.ACL = uracFinalACL(acl, params, strings.ToLower(r.Method))
+				params.ACL = uracFinalACL(acl, user.ACLOrder(), params, strings.ToLower(r.Method))
 			}
 			next.ServeHTTP(w, r)
 		})
@@ -140,8 +140,9 @@ func validateTokenAccount(keyConfig, tokenUser, record map[string]interface{}) i
 
 // uracFinalACL is the final ACL from the user's ACL (aclUrackCheck): the requested version, or
 // the latest the user's ACL grants, which becomes the request's version. A service or a version
-// the user's ACL does not have leaves no final ACL; mt then answers 154.
-func uracFinalACL(acl map[string]interface{}, params *types.ServiceParams, method string) *types.FinalACL {
+// the user's ACL does not have leaves no final ACL; mt then answers 154. order is the stored order
+// of the ACL's routes.
+func uracFinalACL(acl map[string]interface{}, order types.ACLOrder, params *types.ServiceParams, method string) *types.FinalACL {
 	info := params.URLInfo
 	serviceACL, _ := acl[info.ServiceName].(map[string]interface{})
 	if serviceACL == nil {
@@ -158,8 +159,9 @@ func uracFinalACL(acl map[string]interface{}, params *types.ServiceParams, metho
 			info.ServiceVersion = unsanitizeVersion(latest)
 		}
 	}
-	versionACL, _ := serviceACL[sanitizeVersion(info.ServiceVersion)].(map[string]interface{})
-	return keyFinalACL(versionACL, method)
+	versionKey := sanitizeVersion(info.ServiceVersion)
+	versionACL, _ := serviceACL[versionKey].(map[string]interface{})
+	return keyFinalACL(versionACL, method, order.Routes(info.ServiceName, versionKey, method))
 }
 
 // mergeRecursive is merge.recursive: objects merge key by key, any other value replaces.

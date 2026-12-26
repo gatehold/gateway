@@ -8,6 +8,8 @@ type Package struct {
 	ACL map[string]interface{} `json:"acl"`
 	// ACLAllEnv is the whole acl, by environment.
 	ACLAllEnv map[string]interface{} `json:"acl_all_env"`
+	// Order is the stored order of ACL's routes.
+	Order ACLOrder `json:"-"`
 	// TTL is how long the gateway caches the package, in ms.
 	TTL int64 `json:"_TTL"`
 	// Damage is what the gateway left out of the package because it could not read it

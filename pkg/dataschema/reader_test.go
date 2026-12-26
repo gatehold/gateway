@@ -186,11 +186,22 @@ func TestTenantApplicationACL(t *testing.T) {
 	// apisPermission on a method is read, as Node.js reads it (mw/keyACL/index.js:88-93)
 	findings, out = kept("method apisPermission", `"acl":{"dev":{"svc":{"1":{"access":true,"apisPermission":"restricted",
 		"get":{"apis":{"/a":{"access":["g"]},"/b":{"access":true}}},"post":{"apisPermission":"open","apis":{}}}}}},`)
-	if dig(out, "applications", 1, "acl", "dev", "svc", "1", "post", "apisPermission") != "" ||
-		!has(findings, "/applications/1/acl/dev/svc/1/post/apisPermission", ReadAsNode) ||
+	if dig(out, "applications", 1, "acl", "dev", "svc", "1", "post", "apisPermission") != "open" ||
+		len(findingsAt(findings, "/applications/1/acl/dev/svc/1/post")) != 0 ||
 		dig(out, "applications", 1, "acl", "dev", "svc", "1", "get", "apis", "/a") != nil {
 		t.Errorf("method apisPermission: %s %+v", asJSON(out), findings)
 	}
+}
+
+// findingsAt are the findings at path or under it.
+func findingsAt(findings []Finding, path string) []Finding {
+	var out []Finding
+	for _, f := range findings {
+		if f.Path == path || strings.HasPrefix(f.Path, path+"/") {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 func hasAction(findings []Finding, action Action) bool {
@@ -314,8 +325,9 @@ func TestProductOldShapes(t *testing.T) {
 }
 
 // apisPermission on a method is that method's, else the version's (mw/keyACL/index.js:88-93,
-// mw/mt/utils.js:328-331): kept, "restricted" as is and any other value as "" (not restricted, and
-// still the method's own), and it decides whether a broken API rule of the method is left out alone.
+// mw/mt/utils.js:328-331): kept, a string as it is (only "restricted" restricts; another one is still
+// the method's own, so it lifts a restricted version) and any other value as "", and it decides
+// whether a broken API rule of the method is left out alone.
 func TestProductMethodAPIsPermission(t *testing.T) {
 	acl := `"svc":{"1":{"access":true,
 		"get":{"apisPermission":"restricted","apis":{"/a":{"access":["admin"]},"/b":{"access":true}}},
@@ -334,9 +346,10 @@ func TestProductMethodAPIsPermission(t *testing.T) {
 		t.Errorf("under a restricted method only the broken rule is left out: %s %+v", asJSON(svc), findings)
 	}
 	if dig(svc, "post", "apisPermission") != "" || !has(findings, "/packages/0/acl/dev/svc/1/post/apisPermission", ReadAsNode) {
-		t.Errorf("a method apisPermission that is not \"restricted\" is read as \"\": %s %+v", asJSON(svc), findings)
+		t.Errorf("a method apisPermission that is not a string is read as \"\": %s %+v", asJSON(svc), findings)
 	}
-	if dig(out, "packages", 0, "acl", "dev", "rs", "1", "post", "apisPermission") != "" || dig(out, "packages", 0, "acl", "dev", "rs", "1", "apisPermission") != "restricted" {
+	if dig(out, "packages", 0, "acl", "dev", "rs", "1", "post", "apisPermission") != "open" || dig(out, "packages", 0, "acl", "dev", "rs", "1", "apisPermission") != "restricted" ||
+		len(findingsAt(findings, "/packages/0/acl/dev/rs")) != 0 {
 		t.Errorf("\"open\" on a method stays the method's under a restricted version: %s", asJSON(out))
 	}
 	// a method "open" under a restricted version is not restricted: a broken rule there leaves out the service
