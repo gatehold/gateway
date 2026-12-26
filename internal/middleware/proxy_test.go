@@ -302,6 +302,26 @@ func TestRedirect_BuildErrorLogsNoURL(t *testing.T) {
 	}
 }
 
+// A service that does not answer is logged without the request's query (access_token).
+func TestRedirect_CallErrorLogsNoQuery(t *testing.T) {
+	e := newProxyEnv(t, nil)
+	core, logs := observer.New(zap.ErrorLevel)
+	e.log = zap.New(core)
+	e.reg.data.Services["svc"].Port = 1
+	rec := e.serve(httptest.NewRequest("GET", "/svc/x?access_token=made-up-at&key=made-up-key", nil))
+	if !strings.Contains(rec.Body.String(), `"code":135`) {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	if logs.Len() == 0 {
+		t.Fatal("want an error entry")
+	}
+	for _, en := range logs.All() {
+		if !strings.HasSuffix(en.Message, " with [svc@2]") || strings.Contains(en.Message, "made-up") {
+			t.Errorf("log: %q", en.Message)
+		}
+	}
+}
+
 // heartbeatServer answers /heartbeat with status, on the service's maintenance port.
 func heartbeatServer(t *testing.T, e *proxyEnv, status int) {
 	t.Helper()

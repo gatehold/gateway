@@ -140,7 +140,7 @@ func GotoService(reg registry.Registry, aw awareness.Awareness, mon *Monitor, pr
 				}
 				keyConfig := security.KeyConfig{Algorithm: regData.ServiceConfig.Key.Algorithm, Password: regData.ServiceConfig.Key.Password}
 				if _, err := security.DecryptKey(key, keyConfig); err != nil {
-					soajsCtx.Log.Warn(err.Error())
+					soajsCtx.Log.Warn(logErr(err))
 					WriteCode(w, 132)
 					return
 				}
@@ -501,7 +501,7 @@ func redirect(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, re
 	resp, err := proxyTransport.RoundTrip(out)
 	if err != nil {
 		if !m.isEnded() {
-			soajsCtx.Log.Error(err.Error() + " with [" + name + "@" + version + "]")
+			soajsCtx.Log.Error(logErr(err) + " with [" + name + "@" + version + "]")
 		}
 		m.respond(135)
 		idem.release()
@@ -547,7 +547,7 @@ func redirect(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, re
 	_, err = io.Copy(dst, resp.Body)
 	switch {
 	case err != nil && !m.isEnded():
-		soajsCtx.Log.Error(err.Error() + " with [" + name + "@" + version + "]")
+		soajsCtx.Log.Error(logErr(err) + " with [" + name + "@" + version + "]")
 		m.respond(135)
 		idem.release()
 	case err != nil:
@@ -556,7 +556,7 @@ func redirect(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, re
 		m.end()
 	case rw != nil && rw.err != nil:
 		// the client is gone; the service answered in full, its answer is recorded
-		soajsCtx.Log.Error(rw.err.Error() + " with [" + name + "@" + version + "]")
+		soajsCtx.Log.Error(logErr(rw.err) + " with [" + name + "@" + version + "]")
 		m.respond(135)
 		recorded(rw.body)
 	default:

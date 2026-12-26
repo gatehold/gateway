@@ -328,7 +328,7 @@ func (m *MCP) serviceTools(soajsCtx *SOAJSContext, service, ver string, config *
 	uri := "http://" + host + ":" + strconv.Itoa(mcpMaintenancePort(regData, service)) + "/mcp/tools"
 	resp, err := m.request(context.Background(), uri, http.MethodGet, nil, nil, config.timeout)
 	if err != nil {
-		soajsCtx.Log.Error("MCP: could not get the tools of [" + key + "]: " + err.Error())
+		soajsCtx.Log.Error("MCP: could not get the tools of [" + key + "]: " + logErr(err))
 		return store(nil, config.errorTTL)
 	}
 	var tools []interface{}
@@ -764,7 +764,7 @@ func (m *MCP) callTool(r *http.Request, soajsCtx *SOAJSContext, config *mcpConfi
 	}
 	resp, err := m.request(r.Context(), uri, method, headers, payload, config.timeout)
 	if err != nil {
-		soajsCtx.Log.Error("MCP: call of [" + entry.service + "@" + entry.version + " " + str(entry.tool.m["m"]) + " " + str(entry.tool.m["v"]) + "] failed: " + err.Error())
+		soajsCtx.Log.Error("MCP: call of [" + entry.service + "@" + entry.version + " " + str(entry.tool.m["m"]) + " " + str(entry.tool.m["v"]) + "] failed: " + logErr(err))
 		return failed("The call failed: " + err.Error())
 	}
 	if result := mcpPolicyResult(resp); result != nil {
