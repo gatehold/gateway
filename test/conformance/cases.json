@@ -1984,6 +1984,91 @@
     }
   },
   {
+    "name": "acl_groups_restricted_get_groupa",
+    "about": "API access as a list of groups on overlapping path-parameter routes, restricted version: /:any/:id (groupA) stored before /x/:id (groupB); a user in groupA only, then in groupB only. Go reads only the latest schema, where a group list is an old shape (pending.json)",
+    "method": "GET",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_R",
+      "access_token": "$TOKEN_GROUPA"
+    }
+  },
+  {
+    "name": "acl_groups_restricted_get_groupb",
+    "method": "GET",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_R",
+      "access_token": "$TOKEN_GROUPB"
+    }
+  },
+  {
+    "name": "acl_groups_restricted_delete_groupa",
+    "about": "API access as a list of groups on overlapping path-parameter routes, restricted version: /x/:id (groupB) stored before /:any/:id (groupA); a user in groupA only, then in groupB only. Go reads only the latest schema, where a group list is an old shape (pending.json)",
+    "method": "DELETE",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_R",
+      "access_token": "$TOKEN_GROUPA"
+    }
+  },
+  {
+    "name": "acl_groups_restricted_delete_groupb",
+    "method": "DELETE",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_R",
+      "access_token": "$TOKEN_GROUPB"
+    }
+  },
+  {
+    "name": "acl_groups_open_get_groupa",
+    "about": "API access as a list of groups on overlapping path-parameter routes, version not restricted: /:any/:id (groupA) stored before /x/:id (groupB); a user in groupA only, then in groupB only. Go reads only the latest schema, where a group list is an old shape (pending.json)",
+    "method": "GET",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_O",
+      "access_token": "$TOKEN_GROUPA"
+    }
+  },
+  {
+    "name": "acl_groups_open_get_groupb",
+    "method": "GET",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_O",
+      "access_token": "$TOKEN_GROUPB"
+    }
+  },
+  {
+    "name": "acl_groups_open_delete_groupa",
+    "about": "API access as a list of groups on overlapping path-parameter routes, version not restricted: /x/:id (groupB) stored before /:any/:id (groupA); a user in groupA only, then in groupB only. Go reads only the latest schema, where a group list is an old shape (pending.json)",
+    "method": "DELETE",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_O",
+      "access_token": "$TOKEN_GROUPA"
+    }
+  },
+  {
+    "name": "acl_groups_open_delete_groupb",
+    "method": "DELETE",
+    "path": "/conform/v1/x/1",
+    "headers": {
+      "key": "$KEY_APP_GROUPS_O",
+      "access_token": "$TOKEN_GROUPB"
+    }
+  },
+  {
+    "name": "acl_restricted_listed_public_no_token",
+    "about": "under a restricted version whose access is false, a listed API with access false is public: no token",
+    "method": "GET",
+    "path": "/conform/v2/listed",
+    "headers": {
+      "key": "$KEY_APP_PERM"
+    }
+  },
+  {
     "name": "soajs_acl_app_narrow",
     "method": "GET",
     "path": "/soajs/acl",
