@@ -8,9 +8,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/soajs/soajs.controller.go/internal/config"
-	"github.com/soajs/soajs.controller.go/internal/server"
-	"github.com/soajs/soajs.controller.go/pkg/logger"
+	"github.com/gatehold/gateway/internal/config"
+	"github.com/gatehold/gateway/internal/server"
+	"github.com/gatehold/gateway/pkg/logger"
 	"go.uber.org/zap"
 )
 
@@ -23,7 +23,7 @@ func main() {
 	flag.Parse()
 
 	if *showVersion {
-		fmt.Printf("soajs.controller.go version %s\n", Version)
+		fmt.Printf("gateway version %s\n", Version)
 		os.Exit(0)
 	}
 	// Load configuration

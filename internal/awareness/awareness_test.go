@@ -3,7 +3,7 @@ package awareness
 import (
 	"encoding/json"
 	"errors"
-	"github.com/soajs/soajs.controller.go/pkg/registry"
+	"github.com/gatehold/gateway/pkg/registry"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/pkg/dataschema"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/dataschema"
+	"github.com/gatehold/gateway/pkg/types"
 	"go.uber.org/zap"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

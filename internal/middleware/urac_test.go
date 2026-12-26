@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/pkg/types"
-	"github.com/soajs/soajs.controller.go/pkg/urac"
+	"github.com/gatehold/gateway/pkg/types"
+	"github.com/gatehold/gateway/pkg/urac"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.uber.org/zap"
 )

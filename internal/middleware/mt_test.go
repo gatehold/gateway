@@ -1,14 +1,14 @@
 package middleware
 
 import (
-	"github.com/soajs/soajs.controller.go/pkg/registry"
+	"github.com/gatehold/gateway/pkg/registry"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/soajs/soajs.controller.go/internal/config"
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/internal/config"
+	"github.com/gatehold/gateway/pkg/types"
 	"go.uber.org/zap"
 )
 

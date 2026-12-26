@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/soajs/soajs.controller.go/pkg/types"
+	"github.com/gatehold/gateway/pkg/types"
 )
 
 // Enhancer middleware enriches the request with device and geo information

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/soajs/soajs.controller.go/internal/uaparser"
+	"github.com/gatehold/gateway/internal/uaparser"
 )
 
 // uaParser parses User-Agents for the device check: a few VMs, a bounded cache.

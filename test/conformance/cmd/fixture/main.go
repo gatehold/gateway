@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/soajs/soajs.controller.go/test/conformance/fixture"
+	"github.com/gatehold/gateway/test/conformance/fixture"
 )
 
 func main() {
