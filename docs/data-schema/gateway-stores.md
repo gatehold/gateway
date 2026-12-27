@@ -22,14 +22,14 @@ Requests counted in the current window. Node.js: mw/traffic/model/mongo.js.
 | `firstReqTime` | date | yes | Window start. |
 | `count` | integer | yes | Requests in the window. |
 
-**Index:** `{l1: 1, l2: 1}` (unique where an older version created it; the gateway accepts either). **Operations:**
+**Indexes:** `{l1: 1, l2: 1}` (unique where an older version created it; the gateway accepts either), and `{firstReqTime: 1}` with `expireAfterSeconds` 604800 (7 days): a counter not reset for 7 days is removed, a counter in use is kept, since each new window sets `firstReqTime`. **Operations:**
 - `findOne({l1, l2})`;
 - upsert `$set {firstReqTime, count: 0}` when the window has expired;
 - `$inc {count: 1}`.
 
 ## throttling_error
 
-A request refused once its retries are exhausted. It has no index and no TTL.
+A request refused once its retries are exhausted. **Index:** `{ts: 1}` with `expireAfterSeconds` 604800: records are kept 7 days.
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
