@@ -175,23 +175,19 @@ func TestEndpoint_RefusedAddressAnswers133AndLogs(t *testing.T) {
 	}
 }
 
-func TestEndpointAddressAllowed(t *testing.T) {
-	for _, c := range []struct {
-		addr string
-		ok   bool
-	}{
-		{"169.254.169.254", false}, {"169.254.0.1", false}, {"fe80::1", false}, {"fd00:ec2::254", false},
-		{"127.0.0.1", false}, {"127.8.9.10", false}, {"::1", false}, {"0.0.0.0", false}, {"0.1.2.3", false}, {"::", false},
-		{"::ffff:169.254.169.254", false}, {"::ffff:127.0.0.1", false}, {"64:ff9b::a9fe:a9fe", false},
-		{"10.0.0.5", true}, {"172.16.3.4", true}, {"192.168.1.1", true}, {"fd00::1", true}, {"fd00:ec2::253", true},
-		{"93.184.216.34", true}, {"2606:4700::1111", true},
-	} {
-		if got := endpointAddressAllowed(netip.MustParseAddr(c.addr)); got != c.ok {
-			t.Errorf("%s: %v, want %v", c.addr, got, c.ok)
-		}
+// The address table is pkg/netguard's (its tests); the gateway adds only the conformance build's
+// loopback.
+func TestEndpointAddressAllowed_ConformanceLoopback(t *testing.T) {
+	if endpointAddressAllowed(netip.MustParseAddr("127.0.0.1")) || !endpointAddressAllowed(netip.MustParseAddr("10.0.0.5")) {
+		t.Fatal("a normal build refuses loopback and allows private ranges")
 	}
 	loopbackEndpoints(t)
-	if !endpointAddressAllowed(netip.MustParseAddr("127.0.0.1")) || endpointAddressAllowed(netip.MustParseAddr("169.254.169.254")) {
+	for _, a := range []string{"127.0.0.1", "::1", "::ffff:127.0.0.1", "64:ff9b::7f00:1"} {
+		if !endpointAddressAllowed(netip.MustParseAddr(a)) {
+			t.Errorf("%s: the conformance switch allows loopback", a)
+		}
+	}
+	if endpointAddressAllowed(netip.MustParseAddr("169.254.169.254")) || endpointAddressAllowed(netip.MustParseAddr("fd00:ec2::254")) {
 		t.Error("the conformance switch allows loopback only")
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/gatehold/gateway/pkg/lib"
+	"github.com/gatehold/gateway/pkg/netguard"
 	"github.com/gatehold/gateway/pkg/types"
 )
 
@@ -99,31 +100,10 @@ func (e *refusedAddressError) Error() string { return "endpoint address refused:
 // (-tags conformance) sets it, for its mock services on 127.0.0.1; no setting changes it.
 var allowLoopbackEndpoints = false
 
-var (
-	metadataV6 = netip.MustParseAddr("fd00:ec2::254")
-	thisHostV4 = netip.MustParsePrefix("0.0.0.0/8")
-	nat64      = netip.MustParsePrefix("64:ff9b::/96")
-)
-
-// endpointAddressAllowed reports whether an endpoint may connect to the address: not loopback,
-// unspecified (0.0.0.0/8, ::), link-local (169.254.0.0/16, fe80::/10, the cloud metadata service
-// among them) or fd00:ec2::254, also as an IPv4-mapped or NAT64 address. Private ranges are
-// allowed: an endpoint may be an API on the operator's network.
+// endpointAddressAllowed reports whether an endpoint may connect to the address: the rules of
+// pkg/netguard, with loopback allowed in the conformance build only.
 func endpointAddressAllowed(a netip.Addr) bool {
-	a = a.Unmap()
-	if a.Is6() && nat64.Contains(a) {
-		b := a.As16()
-		a = netip.AddrFrom4([4]byte{b[12], b[13], b[14], b[15]})
-	}
-	switch {
-	case a.IsLoopback():
-		return allowLoopbackEndpoints
-	case a.IsUnspecified(), a.IsLinkLocalUnicast(), a.IsLinkLocalMulticast(), a == metadataV6:
-		return false
-	case a.Is4() && thisHostV4.Contains(a):
-		return false
-	}
-	return true
+	return netguard.AddressAllowed(a) || (allowLoopbackEndpoints && netguard.IsLoopback(a))
 }
 
 // guardEndpointDial refuses, at connect time and so after DNS, an address the endpoint may not
