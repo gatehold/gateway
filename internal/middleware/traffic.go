@@ -338,19 +338,37 @@ type MongoThrottling struct {
 	logger *zap.Logger
 }
 
-// NewMongoThrottling returns the mongo model and creates the {l1: 1, l2: 1} index.
+// throttlingExpiry is how long a counter untouched since its window started, and a refused
+// request's record, are kept: past any window a strategy is given in practice. A counter in use
+// is kept, since each new window sets firstReqTime again.
+const throttlingExpiry = 7 * 24 * time.Hour
+
+// NewMongoThrottling returns the mongo model and creates its indexes: {l1: 1, l2: 1} on
+// throttling_monitor, and the expiry (TTL) indexes on throttling_monitor firstReqTime and
+// throttling_error ts.
 func NewMongoThrottling(db *drv.Database, logger *zap.Logger) *MongoThrottling {
 	m := &MongoThrottling{db: db, logger: logger}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	_, err := db.Collection("throttling_monitor").Indexes().CreateOne(ctx, drv.IndexModel{Keys: bson.D{{Key: "l1", Value: 1}, {Key: "l2", Value: 1}}})
-	logThrottlingIndex(logger, err)
+	expiry := options.Index().SetExpireAfterSeconds(int32(throttlingExpiry / time.Second))
+	for _, ix := range []struct {
+		coll  string
+		model drv.IndexModel
+	}{
+		{"throttling_monitor", drv.IndexModel{Keys: bson.D{{Key: "l1", Value: 1}, {Key: "l2", Value: 1}}}},
+		{"throttling_monitor", drv.IndexModel{Keys: bson.D{{Key: "firstReqTime", Value: 1}}, Options: expiry}},
+		{"throttling_error", drv.IndexModel{Keys: bson.D{{Key: "ts", Value: 1}}, Options: expiry}},
+	} {
+		_, err := db.Collection(ix.coll).Indexes().CreateOne(ctx, ix.model)
+		logThrottlingIndex(logger, err)
+	}
 	return m
 }
 
-// logThrottlingIndex logs the creation of the {l1: 1, l2: 1} index. IndexOptionsConflict (85) and
-// IndexKeySpecsConflict (86) mean an index on these keys already exists with other options (unique,
-// created by an older version): the counters work with it, so it is no error.
+// logThrottlingIndex logs the creation of a throttling index. IndexOptionsConflict (85) and
+// IndexKeySpecsConflict (86) mean an index on these keys already exists with other options (a
+// unique {l1, l2} created by an older version, or an index made by hand): the counters work with
+// it, so it is no error.
 func logThrottlingIndex(logger *zap.Logger, err error) {
 	if err == nil {
 		return
