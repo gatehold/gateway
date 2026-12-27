@@ -1,9 +1,9 @@
 # marketplace
 
-The catalog: one item per service, daemon, resource, static or custom item, with its versions. The gateway reads `service` and `mdaemon` items.
+The catalog: one item per service, endpoint, daemon, resource, static or custom item, with its versions. The gateway reads `service`, `endpoint` and `mdaemon` items.
 
 - **Database:** provision. **Schema:** [marketplace.schema.json](marketplace.schema.json).
-- **Read by the gateway** at each registry load: `find({type: "service"})` and `find({type: "mdaemon"})` (Node.js modules/registry/mongo.js:189, 200). The item named `controller`, and the gateway's own name, are skipped (modules/registry/index.js:184).
+- **Read by the gateway** at each registry load: `find({$or: [{type: "service"}, {type: "endpoint"}]})` and `find({type: "mdaemon"})` (Node.js modules/registry/mongo.js:189, 200). The item named `controller`, and the gateway's own name, are skipped (modules/registry/index.js:184).
 - **Written by:**
   - the marketplace service: catalog upsert by `{name, type}`, branch and version updates (soajs.marketplace model/mongo/marketplace.js). The repositories service syncs catalogs from git through it.
   - the gateway, on `POST /register` with `mw` and at its own startup (modules/registry/mongo.js:305-368).
@@ -42,8 +42,30 @@ The catalog: one item per service, daemon, resource, static or custom item, with
 | `versions[].apis[].l` | string | yes | | Label. |
 | `versions[].apis[].group`, `groupMain` | string, boolean | | | |
 | `versions[].soa`, `lastSync`, `branches`, `tags`, `documentation`, `swagger`, `profile`, `customByEnv` | | | | Not used by the gateway. Node.js reads `customByEnv` but never applies it (modules/registry/index.js:202-214). |
-| `src`, `metadata`, `settings`, `ui`, `deploy` | | | | Not used by the gateway. |
+| `src` | object | | | Not used by the gateway, except `src.provider` `apibuilder`: the item's `type`, `configuration.subType` and `src` are then in its registry entry (modules/registry/index.js:193-197), `src` without its secret headers. For an endpoint, see below. |
+| `metadata`, `settings`, `ui`, `deploy` | | | | Not used by the gateway. |
 | `createdBy`, `modifiedBy` | object | | `credential`, `requestId`, `at` | Who created and who last changed the record, written by the service that writes it. Not used by the gateway; any value is accepted. |
+
+## Fields of an `endpoint` item
+
+An endpoint is an API outside the cluster: the gateway forwards its calls to the item's URL rather than to a host it discovers. Its fields are those of a `service` item, `type` `endpoint`, `versions[].maintenance` not used, and:
+
+| Path | Type | Required | Values / default | Meaning |
+|---|---|---|---|---|
+| `configuration.port` | integer | | | Not used to call the endpoint, but without it (or 0) the endpoint has no route (130), as in Node.js (mw/gotoService/lib/extractBuildParameters.js:45). |
+| `src.provider` | string | yes | `apibuilder` | Any other value: the item is read as a service, which needs hosts. |
+| `src.url` | string | yes | `http://` or `https://` URL | Where the calls go: the URL followed by the path and query after `/<name>` (`https://api.example.com/base` + `/orders?x=1`). |
+| `src.urls[]` | object | | `version`, `url` | The URL of one version, in place of `src.url`. The last entry of a version wins. |
+| `src.secretHeader` | object | | `name`, `value` | Gatehold addition, not in Node.js: a header the gateway adds to each call it forwards, e.g. an API key. It replaces a header of the same name the caller sent. Never logged, never in call events, monitor records or the registry dump. `name` is a header token, not `Host`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Keep-Alive`, `Proxy-Connection`, `Upgrade`, `TE`, `Trailer` or `soajsinjectobj`; `value` is not empty and has no line break. |
+| `src.urls[].secretHeader` | object | | `name`, `value` | The secret header of that version, in place of `src.secretHeader`. |
+
+A version is chosen as for a service, except that a call with none goes to the latest of the environment's `endpoints.deployed.<name>` ([environment](environment.md)), else to the item's latest version (extractBuildParameters.js:74-89).
+
+A key's `config.<env>.<name>.url`, or its `config.<env>.<name>.urls[]` entry of the version, takes the place of the item's URL (mw/gotoService/lib/preRedirect.js:138-147). The item's secret header is **not** sent to a URL the key's config gives: whoever can write a key's config could otherwise have the secret sent to a host of their choosing.
+
+Before it connects, after DNS, the gateway refuses an endpoint whose host is or resolves to a loopback, unspecified (`0.0.0.0/8`, `::`) or link-local address (`169.254.0.0/16`, `fe80::/10`, the cloud metadata service among them), or `fd00:ec2::254`, also IPv4-mapped or NAT64: the call answers 133, as a service without a healthy host, and the refusal is logged at error with the address, never the URL. Private ranges are allowed. Differences from Node.js: [differences.md](../differences.md).
+
+An `src` that does not match (a URL that is not http or https, a reserved header name) is left out on its own: the item is then read as a service, and has no route without hosts.
 
 ## Fields of an `mdaemon` item
 
@@ -60,7 +82,6 @@ How a service that does not match is read, piece by piece (an unreadable latest 
 
 ## Not part of this spec
 
-- Type `endpoint` items, `src.url(s)` and `apibuilder` (D6) (modules/registry/index.js:193-197; gotoService/lib/preRedirect.js:127-148).
 - Root-level `version`, `extKeyRequired` and `oauth` (modules/registry/index.js:224-234).
 - `versions` as an object.
 - Dotted versions such as `"1.0"`.

@@ -489,6 +489,23 @@
         "config"
       ]
     },
+    "endpoints": {
+      "type": "object",
+      "description": "The endpoint items deployed in the environment: endpoints.deployed.<name> lists their versions. A call without a version goes to the latest.",
+      "properties": {
+        "deployed": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "settings": {},
     "createdBy": {
       "description": "Who created the record, as the writing service records it: an object with credential (string), requestId (string) and at (date). Not used by the gateway; any value is accepted."

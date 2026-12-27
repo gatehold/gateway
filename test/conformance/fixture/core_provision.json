@@ -110,6 +110,13 @@
             }
           }
         }
+      },
+      "endpoints": {
+        "deployed": {
+          "ext": [
+            "1"
+          ]
+        }
       }
     },
     {
@@ -931,6 +938,113 @@
             },
             "readiness": "/heartbeat"
           }
+        }
+      ]
+    },
+    {
+      "_id": {
+        "$oid": "6a0e000000000000000000b9"
+      },
+      "type": "endpoint",
+      "name": "ext",
+      "description": "An API outside the cluster: calls go to its URL (the ext mock)",
+      "configuration": {
+        "group": "Conformance",
+        "port": 24500,
+        "requestTimeout": 30,
+        "requestTimeoutRenewal": 5
+      },
+      "src": {
+        "provider": "apibuilder",
+        "url": "http://127.0.0.1:24500/base",
+        "urls": [
+          {
+            "version": "2",
+            "url": "http://127.0.0.1:24500/v2base"
+          }
+        ]
+      },
+      "versions": [
+        {
+          "version": "1",
+          "extKeyRequired": false,
+          "oauth": false,
+          "urac": false,
+          "urac_Profile": false,
+          "urac_ACL": false,
+          "urac_Config": false,
+          "urac_GroupConfig": false,
+          "tenant_Profile": false,
+          "provision_ACL": false,
+          "interConnect": [],
+          "apis": [
+            {
+              "l": "Items",
+              "v": "/items",
+              "m": "get",
+              "group": "Items"
+            }
+          ]
+        },
+        {
+          "version": "2",
+          "extKeyRequired": false,
+          "oauth": false,
+          "urac": false,
+          "urac_Profile": false,
+          "urac_ACL": false,
+          "urac_Config": false,
+          "urac_GroupConfig": false,
+          "tenant_Profile": false,
+          "provision_ACL": false,
+          "interConnect": [],
+          "apis": [
+            {
+              "l": "Items",
+              "v": "/items",
+              "m": "get",
+              "group": "Items"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "_id": {
+        "$oid": "6a0e000000000000000000b8"
+      },
+      "type": "endpoint",
+      "name": "extnoport",
+      "description": "An endpoint without configuration.port: no route",
+      "configuration": {
+        "group": "Conformance",
+        "requestTimeout": 30
+      },
+      "src": {
+        "provider": "apibuilder",
+        "url": "http://127.0.0.1:24500/noport"
+      },
+      "versions": [
+        {
+          "version": "1",
+          "extKeyRequired": false,
+          "oauth": false,
+          "urac": false,
+          "urac_Profile": false,
+          "urac_ACL": false,
+          "urac_Config": false,
+          "urac_GroupConfig": false,
+          "tenant_Profile": false,
+          "provision_ACL": false,
+          "interConnect": [],
+          "apis": [
+            {
+              "l": "Items",
+              "v": "/items",
+              "m": "get",
+              "group": "Items"
+            }
+          ]
         }
       ]
     }
@@ -1896,6 +2010,43 @@
                   "label": "conformance empty device and geo",
                   "device": {},
                   "geo": {},
+                  "expDate": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "appId": {
+            "$oid": "6a0e000000000000000000a9"
+          },
+          "product": "CONF",
+          "package": "CONF_DEFAULT",
+          "description": "Application whose key gives the ext endpoint's URL",
+          "_TTL": 21600000,
+          "keys": [
+            {
+              "key": "5d1e2f3a4b5c6d7e8f90a1b2c3d4e5f6",
+              "config": {
+                "dev": {
+                  "ext": {
+                    "url": "http://127.0.0.1:24500/keyed",
+                    "urls": [
+                      {
+                        "version": "2",
+                        "url": "http://127.0.0.1:24500/keyedv2"
+                      }
+                    ]
+                  }
+                }
+              },
+              "extKeys": [
+                {
+                  "extKey": "5bbf311a30f4acaec52b7472be854cc99a906236b0ff3c35178dceb2261a95a5ee13badabcf1c828b509df7be0c727f2abb7b1ece45e5e9d96f52628cdb9c9a8eb9f5839faf111b4da7cecca271fd0745960d1d601accbcf2e752325b14a18ed",
+                  "env": "DEV",
+                  "label": "conformance endpoint key url",
+                  "device": null,
+                  "geo": null,
                   "expDate": null
                 }
               ]
