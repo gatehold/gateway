@@ -396,3 +396,21 @@ func TestSubjectTypeOf(t *testing.T) {
 		t.Error("subject types")
 	}
 }
+
+// events.mongo.retentionDays: a positive number as set, else 30 days.
+func TestEventsRetentionDays(t *testing.T) {
+	for _, c := range []struct {
+		set  interface{}
+		want int
+	}{{nil, 30}, {float64(7), 7}, {float64(0), 30}, {float64(-1), 30}, {"7", 30}} {
+		mongo := map[string]interface{}{"db": "core", "collection": "call_events"}
+		if c.set != nil {
+			mongo["retentionDays"] = c.set
+		}
+		reg := &types.RegistryData{CustomRegistry: map[string]interface{}{"gateway": map[string]interface{}{"value": map[string]interface{}{
+			"events": map[string]interface{}{"enabled": true, "sink": "mongo", "mongo": mongo}}}}}
+		if got := eventsConfigOf(reg).retentionDays; got != c.want {
+			t.Errorf("retentionDays %v: %d, want %d", c.set, got, c.want)
+		}
+	}
+}
