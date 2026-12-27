@@ -62,6 +62,7 @@ One document per environment. It holds the gateway's registry: its ports, oauth,
 | `services.config.throttling.<strategy>.type` | integer | yes | `0` per tenant, `1` per tenant and IP | |
 | `services.config.throttling.<strategy>.window` | integer (ms) | yes | | |
 | `services.config.throttling.<strategy>.limit`, `retries`, `delay` | integer | yes | `delay` in ms | |
+| `endpoints.deployed.<name>` | array of strings | | integer strings | The versions of endpoint item `<name>` deployed in the environment: a call to it without a version goes to the latest (mw/gotoService/lib/extractBuildParameters.js:74-84). Left out on its own when it cannot be read; the call then goes to the item's latest version. Not in the registry dump. |
 | `settings` | object | | | Not used by the gateway (console ACL). |
 | `createdBy`, `modifiedBy` | object | | `credential`, `requestId`, `at` | Who created and who last changed the record, written by the service that writes it. Not used by the gateway; any value is accepted. |
 
@@ -78,7 +79,6 @@ These are Node.js compatibility shapes, refused by the schema:
 - a database with inline servers (index.js:76-85);
 - `dbs.session` and `dbs.config.session` (index.js:117-167); the Go gateway has no session database;
 - `custom` embedded in the environment (modules/registry/mongo.js:178-185);
-- `endpoints` (D6);
 - `profile`, `sensitive`, `resources` embedded;
 - `services.config.oauth.type`, `secret`, `algorithms`, `audience` (JWT tokens, D5).
 

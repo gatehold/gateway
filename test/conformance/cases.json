@@ -3110,5 +3110,57 @@
     "dropFields": [
       "awareness"
     ]
+  },
+  {
+    "name": "endpoint_forward",
+    "about": "an endpoint item: no version, so the DEV environment's endpoints.deployed (1), and src.url followed by the path and query",
+    "method": "GET",
+    "path": "/ext/items?a=1&b=x+y"
+  },
+  {
+    "name": "endpoint_forward_post",
+    "about": "the same with a body",
+    "method": "POST",
+    "path": "/ext/items",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"n\":1}"
+  },
+  {
+    "name": "endpoint_urls_by_version",
+    "about": "version 2: its src.urls entry",
+    "method": "GET",
+    "path": "/ext/v2/items"
+  },
+  {
+    "name": "endpoint_version_1",
+    "about": "version 1 asked: src.url, it has no src.urls entry",
+    "method": "GET",
+    "path": "/ext/v1/items"
+  },
+  {
+    "name": "endpoint_key_url",
+    "about": "the key's config.dev.ext.url takes the place of src.url",
+    "method": "GET",
+    "path": "/ext/items",
+    "headers": {
+      "key": "$KEY_ENDPOINT_URL"
+    }
+  },
+  {
+    "name": "endpoint_key_urls_by_version",
+    "about": "the key's config.dev.ext.urls entry of version 2",
+    "method": "GET",
+    "path": "/ext/v2/items",
+    "headers": {
+      "key": "$KEY_ENDPOINT_URL"
+    }
+  },
+  {
+    "name": "endpoint_no_port",
+    "about": "an endpoint without configuration.port has no route",
+    "method": "GET",
+    "path": "/extnoport/items"
   }
 ]

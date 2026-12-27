@@ -37,6 +37,10 @@ type RegistryData struct {
 	SessionDB map[string]interface{}    `json:"-"`
 	Services  map[string]*ServiceConfig `json:"services"`
 	Daemons   map[string]*DaemonConfig  `json:"daemons"`
+	// EndpointsDeployed is the environment's endpoints.deployed: the versions of each endpoint
+	// item deployed in it, the latest of which a call without a version goes to
+	// (mw/gotoService/lib/extractBuildParameters.js:74-84). Not in the registry dump, as in Node.js.
+	EndpointsDeployed map[string][]string `json:"-"`
 }
 
 // GlobalServiceConfig is environment.services.config (docs/data-schema/environment.md).

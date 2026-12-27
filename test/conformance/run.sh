@@ -32,6 +32,7 @@ DASHBOARD_PID=""
 MOCK_PID=""
 OTHER_PID=""
 OPEN_PID=""
+EXT_PID=""
 
 # stop PID: SIGTERM, then kill -9 after 5 s. Both gateways exit on the SIGTERM itself (the Node.js
 # gateway since 4.3.30); the kill -9 stays for a process that hangs.
@@ -51,12 +52,13 @@ cleanup() {
 	stop "$MOCK_PID"
 	stop "$OTHER_PID"
 	stop "$OPEN_PID"
+	stop "$EXT_PID"
 	rm -rf "$WORK"
 }
 trap cleanup EXIT
 
 cd "$ROOT"
-for port in $GATEWAY_PORT $MAINTENANCE_PORT $DASHBOARD_PORT $DASHBOARD_MAINTENANCE_PORT 24100 25100 24200 25200 24400 25400; do
+for port in $GATEWAY_PORT $MAINTENANCE_PORT $DASHBOARD_PORT $DASHBOARD_MAINTENANCE_PORT 24100 25100 24200 25200 24400 25400 24500 25500; do
 	if curl -s -o /dev/null "http://127.0.0.1:$port/"; then
 		echo "port $port is already in use" >&2
 		exit 1
@@ -73,6 +75,9 @@ OTHER_PID=$!
 # the open service, whose version needs no key
 "$WORK/mockservice" -port 24400 -maintenance 25400 > "$WORK/mockservice-open.log" 2>&1 &
 OPEN_PID=$!
+# the upstream of the ext endpoint item, which the gateways call at its URL
+"$WORK/mockservice" -port 24500 -maintenance 25500 > "$WORK/mockservice-ext.log" 2>&1 &
+EXT_PID=$!
 
 MONGO_HOSTPORT="${MONGO_URI#mongodb://}"
 MONGO_HOSTPORT="${MONGO_HOSTPORT%%/*}"
@@ -104,7 +109,8 @@ start() {
 			SOAJS_GATEWAY_POLICY_SECRET="$POLICY_SECRET" \
 			NODE_ENV=production exec node index.js) > "$3" 2>&1 &
 	else
-		[ -x "$WORK/controller" ] || go build -o "$WORK/controller" ./cmd/controller
+		# -tags conformance: endpoints may reach the mocks on 127.0.0.1 (a normal build refuses loopback)
+		[ -x "$WORK/controller" ] || go build -tags conformance -o "$WORK/controller" ./cmd/controller
 		SOAJS_ENV=$1 SOAJS_PROFILE="$WORK/profile.js" SOAJS_SRVIP=127.0.0.1 \
 			SOAJS_GATEWAY_POLICY_SECRET="$POLICY_SECRET" \
 			SOAJS_SERVICE_PORT=$2 SOAJS_MAINTENANCE_PORT_INCREMENT=1000 SOAJS_LOG_LEVEL=error \

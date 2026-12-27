@@ -247,7 +247,10 @@ func (r *MongoRegistry) build(env string) (*types.RegistryData, error) {
 		"servers":          nil, "credentials": nil, "URLParam": nil, "extraParam": nil,
 	}
 
-	if err := r.eachTyped(ctx, schemas, CollMarketplace, bson.M{"type": "service"}, func(item *marketItem) {
+	reg.EndpointsDeployed = e.Endpoints.Deployed
+	// services and endpoints, as Node.js reads them (modules/registry/mongo.js:189)
+	items := bson.M{"$or": []bson.M{{"type": "service"}, {"type": "endpoint"}}}
+	if err := r.eachTyped(ctx, schemas, CollMarketplace, items, func(item *marketItem) {
 		addService(reg.Services, item)
 	}); err != nil {
 		return nil, err

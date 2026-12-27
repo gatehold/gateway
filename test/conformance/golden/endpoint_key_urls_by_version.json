@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"data\":{\"inject\":null,\"method\":\"GET\",\"path\":\"/keyedv2/items\",\"query\":\"\"},\"result\":true}"
+}

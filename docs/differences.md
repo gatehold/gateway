@@ -7,7 +7,6 @@ The Go gateway answers as soajs.controller 4.3.30 does, and the [conformance har
 | | |
 |---|---|
 | oauth type 0 (JWT access tokens) | #10 |
-| Endpoint-type services (`src.url(s)`, a key's `config.url`, apibuilder) | #7 |
 | `/proxy/redirect`, the old name of `/soajs/proxy`; `/proxySocket/*` on the maintenance port | #7, #17 |
 | `/register` by GET, and `?name=` on `/getRegistry` (`?serviceName=`) | #16 |
 | Older data shapes: flat `apis`/`apisRegExp`, ACLs without a version, `access` as a list of groups (157, 160), `dbs.clusters`, `custom` inside the environment, the old deployer, hosts without `version`, per-tenant urac databases (`masterDB` only), `maintenance.port.value` | #5-#8, #11, #20 |
@@ -37,6 +36,16 @@ Go reads only the latest data schema ([data-schema](data-schema/README.md)). A d
 
 - **Request timeout renewals:** each renewal counts once.
 - **interConnect:** when awareness has no gateway host, the awareness block and the interConnect peers are left out.
+
+## Endpoint items
+
+Endpoint items (`type: "endpoint"`, `src.provider: "apibuilder"`) are forwarded to their URL as Node.js forwards them ([marketplace](data-schema/marketplace.md)), with these differences:
+
+- **Host:** the call carries the upstream's own `Host`, not the one the caller sent (Node.js sends the caller's, which an API behind virtual hosting refuses).
+- **Request timeout renewals:** a slow endpoint call is renewed up to `requestTimeoutRenewal` times without a health check, then answers 134. Node.js checks `http://<url>:<port + maintenanceInc>/heartbeat`, an invalid URI for an endpoint, so its renewal check fails (133).
+- **Address guard:** an endpoint whose host is or resolves to a loopback, unspecified or link-local address, or the cloud metadata service, answers 133 and is logged at error. Node.js calls any address.
+- **Secret header:** `src.secretHeader` (and per version `src.urls[].secretHeader`) is a Gatehold addition: the gateway adds it to each forwarded call, except to a URL a key's config gives. Node.js has no such field.
+- **Scheme:** a URL that is not `http` or `https` answers 133. A proxy from the environment (`HTTP_PROXY`) is not used for endpoints.
 
 ## urac
 

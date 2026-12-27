@@ -40,6 +40,9 @@ type envDoc struct {
 		} `json:"controller"`
 		Config types.GlobalServiceConfig `json:"config"`
 	} `json:"services"`
+	Endpoints struct {
+		Deployed map[string][]string `json:"deployed"`
+	} `json:"endpoints"`
 }
 
 // clusterConfig is the config of a resource of type cluster (docs/data-schema/resources.md).
@@ -51,7 +54,7 @@ type clusterConfig struct {
 	Streaming   map[string]interface{} `json:"streaming"`
 }
 
-// marketItem is a marketplace service or mdaemon (docs/data-schema/marketplace.md).
+// marketItem is a marketplace service, endpoint or mdaemon (docs/data-schema/marketplace.md).
 type marketItem struct {
 	Name          string `json:"name"`
 	Type          string `json:"type"`
@@ -60,8 +63,10 @@ type marketItem struct {
 		Port                  int    `json:"port"`
 		RequestTimeout        int    `json:"requestTimeout"`
 		RequestTimeoutRenewal int    `json:"requestTimeoutRenewal"`
+		SubType               string `json:"subType"`
 	} `json:"configuration"`
-	Versions []marketVersion `json:"versions"`
+	Src      map[string]interface{} `json:"src"`
+	Versions []marketVersion        `json:"versions"`
 }
 
 type marketVersion struct {
@@ -138,8 +143,10 @@ func controllerEntry(env *envDoc) *types.ServiceConfig {
 	}
 }
 
-// addService adds a marketplace service (build.allServices, without the root version,
-// extKeyRequired and oauth that only endpoint services used).
+// addService adds a marketplace service or endpoint (build.allServices). An item whose
+// src.provider is "apibuilder" also gets its type, subType and src (modules/registry/index.js:
+// 193-197); an endpoint among them gets its upstream (Endpoint). An endpoint of another provider
+// is read as a service, as Node.js reads it.
 func addService(services map[string]*types.ServiceConfig, item *marketItem) {
 	if item.Name == gatewayName {
 		return
@@ -158,6 +165,12 @@ func addService(services map[string]*types.ServiceConfig, item *marketItem) {
 		RequestTimeoutRenewal: item.Configuration.RequestTimeoutRenewal,
 		Versions:              map[string]*types.VersionInfo{},
 	}
+	if provider, _ := item.Src["provider"].(string); provider == "apibuilder" {
+		svc.Type, svc.SubType, svc.Src = item.Type, item.Configuration.SubType, withoutSecrets(item.Src)
+		if item.Type == "endpoint" {
+			svc.Endpoint = endpointOf(item.Src)
+		}
+	}
 	for i := range item.Versions {
 		v := item.Versions[i]
 		info := v.VersionInfo
@@ -172,6 +185,77 @@ func addService(services map[string]*types.ServiceConfig, item *marketItem) {
 		}
 	}
 	services[item.Name] = svc
+}
+
+// endpointOf is the upstream of an apibuilder endpoint: src.url, src.urls by version (the last
+// entry of a version wins, as in mw/gotoService/lib/preRedirect.js:131-136) and the secret
+// headers.
+func endpointOf(src map[string]interface{}) *types.Endpoint {
+	ep := &types.Endpoint{URLs: map[string]string{}, VersionSecrets: map[string]*types.SecretHeader{}}
+	ep.URL, _ = src["url"].(string)
+	ep.Secret = secretHeaderOf(src["secretHeader"])
+	urls, _ := src["urls"].([]interface{})
+	for _, u := range urls {
+		entry, _ := u.(map[string]interface{})
+		version, _ := entry["version"].(string)
+		url, _ := entry["url"].(string)
+		if version == "" || url == "" {
+			continue
+		}
+		ep.URLs[version] = url
+		if h := secretHeaderOf(entry["secretHeader"]); h != nil {
+			ep.VersionSecrets[version] = h
+		} else {
+			delete(ep.VersionSecrets, version)
+		}
+	}
+	return ep
+}
+
+func secretHeaderOf(v interface{}) *types.SecretHeader {
+	m, _ := v.(map[string]interface{})
+	name, _ := m["name"].(string)
+	value, _ := m["value"].(string)
+	if name == "" || value == "" {
+		return nil
+	}
+	return &types.SecretHeader{Name: name, Value: value}
+}
+
+// withoutSecrets is a copy of src without its secretHeader, nor those of its urls: the registry
+// dump gives src as Node.js does, never a secret.
+func withoutSecrets(src map[string]interface{}) map[string]interface{} {
+	out := make(map[string]interface{}, len(src))
+	for k, v := range src {
+		switch k {
+		case "secretHeader":
+			continue
+		case "urls":
+			list, isList := v.([]interface{})
+			if !isList {
+				out[k] = v
+				continue
+			}
+			urls := make([]interface{}, 0, len(list))
+			for _, u := range list {
+				if entry, isMap := u.(map[string]interface{}); isMap {
+					c := make(map[string]interface{}, len(entry))
+					for ek, ev := range entry {
+						if ek != "secretHeader" {
+							c[ek] = ev
+						}
+					}
+					urls = append(urls, c)
+					continue
+				}
+				urls = append(urls, u)
+			}
+			out[k] = urls
+		default:
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // addDaemon adds a marketplace mdaemon (build.allDaemons).

@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"data\":{\"body\":\"{\\\"n\\\":1}\",\"inject\":null,\"method\":\"POST\",\"path\":\"/base/items\",\"query\":\"\"},\"result\":true}"
+}
