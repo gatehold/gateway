@@ -26,10 +26,14 @@ type EventMarks struct {
 	ApprovalID  string // the approval id of a checked call
 }
 
+// defaultRetentionDays is how long call events are kept when events.mongo.retentionDays is not set.
+const defaultRetentionDays = 30
+
 // eventsConfig is the custom registry gateway events, when enabled.
 type eventsConfig struct {
 	sink               string
 	mongoDB, mongoColl string
+	retentionDays      int // events.mongo.retentionDays; defaultRetentionDays when not a positive number
 	queueSize          int
 	services           map[string]interface{}
 	hasServices        bool
@@ -57,6 +61,10 @@ func eventsConfigOf(regData *types.RegistryData) *eventsConfig {
 	mongo, _ := ev["mongo"].(map[string]interface{})
 	c.mongoDB, _ = mongo["db"].(string)
 	c.mongoColl, _ = mongo["collection"].(string)
+	c.retentionDays = number(mongo["retentionDays"])
+	if c.retentionDays < 1 {
+		c.retentionDays = defaultRetentionDays
+	}
 	c.services, c.hasServices = ev["services"].(map[string]interface{})
 	var hasIP bool
 	c.ipValue, hasIP = ev["ip"]
@@ -235,9 +243,13 @@ func (ce *CallEvents) resolveSink() (events.Sink, error) {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		sink, err := events.NewMongoSink(ctx, db, c.mongoColl)
+		sink, err := events.NewMongoSink(ctx, db, c.mongoColl, time.Duration(c.retentionDays)*24*time.Hour)
 		if err != nil {
 			return nil, err
+		}
+		if sink.Retention == 0 {
+			ce.logOnce("mongo-retention-"+c.mongoDB+"."+c.mongoColl, "configuration: the call events collection has no retention; its events are kept until it is dropped (a new collection is made with events.mongo.retentionDays)",
+				zap.String("db", c.mongoDB), zap.String("collection", c.mongoColl))
 		}
 		ce.sink, ce.sinkKey = sink, key
 	default:

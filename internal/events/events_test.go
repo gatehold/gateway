@@ -3,6 +3,7 @@ package events
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"sync"
 	"testing"
@@ -166,13 +167,23 @@ func TestMongoSink(t *testing.T) {
 	_ = db.Drop(ctx)
 	defer db.Drop(context.Background())
 
-	sink, err := NewMongoSink(ctx, db, "call_events")
+	sink, err := NewMongoSink(ctx, db, "call_events", 30*24*time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// an existing collection is used as it is
-	if _, err := NewMongoSink(ctx, db, "call_events"); err != nil {
-		t.Fatalf("existing collection: %v", err)
+	if sink.Retention != 30*24*time.Hour {
+		t.Errorf("retention of a new collection: %v", sink.Retention)
+	}
+	// an existing collection is used as it is, its retention read
+	if again, err := NewMongoSink(ctx, db, "call_events", time.Hour); err != nil || again.Retention != 30*24*time.Hour {
+		t.Fatalf("existing collection: %v %v", again, err)
+	}
+	// one made without a retention: none found
+	if bare, err := NewMongoSink(ctx, db, "call_events_bare", 0); err != nil || bare.Retention != 0 {
+		t.Fatalf("no retention: %v %v", bare, err)
+	}
+	if bare, err := NewMongoSink(ctx, db, "call_events_bare", time.Hour); err != nil || bare.Retention != 0 {
+		t.Fatalf("existing collection without a retention: %v %v", bare, err)
 	}
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	batch := []*Event{
@@ -195,6 +206,9 @@ func TestMongoSink(t *testing.T) {
 	first, _ := cursor["firstBatch"].(bson.A)
 	if len(first) != 1 || first[0].(bson.M)["type"] != "timeseries" {
 		t.Errorf("not a time-series collection: %v", first)
+	}
+	if opts, _ := first[0].(bson.M)["options"].(bson.M); fmt.Sprint(opts["expireAfterSeconds"]) != "2592000" {
+		t.Errorf("expireAfterSeconds: %v", opts)
 	}
 	schemas, err := dataschema.Embedded()
 	if err != nil {

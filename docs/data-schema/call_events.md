@@ -31,4 +31,4 @@ The documents carry identity and routing, never request or response bodies, quer
 | `approvalId` | string | | The approval id of a checked call: the one the check gave a waiting call, else the one the call was repeated with. |
 | `ip` | string | | The client IP: as received, truncated, or absent, by `events.ip` in the custom registry ([custom_registry.md](custom_registry.md)). |
 
-No index besides the time-series bucketing; retention is the collection's to set (`expireAfterSeconds`), not the gateway's.
+No index besides the time-series bucketing. Retention for call events: the gateway creates the collection with `expireAfterSeconds` from `events.mongo.retentionDays` (default 30 days). It never changes an existing collection's retention, which needs `collMod`; a collection without one is reported once in the gateway log.

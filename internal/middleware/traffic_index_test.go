@@ -84,3 +84,53 @@ func TestMongoThrottling_UniqueIndexExists(t *testing.T) {
 		t.Errorf("counted: %+v", w)
 	}
 }
+
+// On a local MongoDB (MONGO_URI): the counters and the refused requests expire after
+// throttlingExpiry (TTL indexes); skipped without one.
+func TestMongoThrottling_Expiry(t *testing.T) {
+	uri := os.Getenv("MONGO_URI")
+	if uri == "" {
+		uri = "mongodb://127.0.0.1:27017"
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	client, err := drv.Connect(ctx, options.Client().ApplyURI(uri).SetServerSelectionTimeout(2*time.Second))
+	if err == nil {
+		err = client.Ping(ctx, nil)
+	}
+	if err != nil {
+		t.Skip("no local MongoDB: " + err.Error())
+	}
+	defer client.Disconnect(context.Background())
+	db := client.Database("conformance_throttling_expiry_test")
+	_ = db.Drop(ctx)
+	defer db.Drop(context.Background())
+
+	core, logs := observer.New(zapcore.DebugLevel)
+	NewMongoThrottling(db, zap.New(core))
+	if logs.Len() != 0 {
+		t.Fatalf("logs: %v", logs.All())
+	}
+	for coll, field := range map[string]string{"throttling_monitor": "firstReqTime", "throttling_error": "ts"} {
+		specs, err := db.Collection(coll).Indexes().ListSpecifications(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, s := range specs {
+			var keys bson.D
+			_ = bson.Unmarshal(s.KeysDocument, &keys)
+			if len(keys) == 1 && keys[0].Key == field && s.ExpireAfterSeconds != nil && *s.ExpireAfterSeconds == int32(throttlingExpiry/time.Second) {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s: no expiry index on %s: %+v", coll, field, specs)
+		}
+	}
+	// a second start: the indexes exist, nothing logged at error
+	NewMongoThrottling(db, zap.New(core))
+	if n := logs.FilterLevelExact(zapcore.ErrorLevel).Len(); n != 0 {
+		t.Errorf("error logs on a second start: %v", logs.All())
+	}
+}
