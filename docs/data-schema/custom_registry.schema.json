@@ -387,6 +387,13 @@
                   "maxTools": {
                     "type": "integer"
                   },
+                  "products": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
                   "auth": {
                     "type": "object",
                     "properties": {

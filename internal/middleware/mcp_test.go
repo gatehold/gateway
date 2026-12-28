@@ -2,8 +2,11 @@ package middleware
 
 import (
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -307,5 +310,67 @@ func TestMCPAuthProducts(t *testing.T) {
 	// no key: today's handling
 	if m := resolveEntry(r, prov, auth, "", limit([]interface{}{"O"})); m == nil || m.id != "default" {
 		t.Errorf("no key: %+v", m)
+	}
+}
+
+type mcpTestAwareness struct{ host string }
+
+func (a mcpTestAwareness) GetHost(string, string) (string, error) { return a.host, nil }
+
+// A route can opt out of the MCP tool list: a tool with "mcp": false is not in tools/list, and
+// tools/call by its name answers as an unknown tool, never called.
+func TestMCPToolOptOut(t *testing.T) {
+	parse := func(s string) interface{} {
+		v, err := parseJSON([]byte(s))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	tools, _ := mcpToolsFromAnswer(parse(`{"result":true,"data":{"tools":[{"m":"get","v":"/a","mcp":true},{"m":"get","v":"/b","mcp":false},{"m":"get","v":"/c","mcp":"false"},{"m":"get","v":"/d","mcp":0}]}}`))
+	var kept []string
+	for _, x := range tools {
+		kept = append(kept, str(asOmap(x).m["v"]))
+	}
+	if strings.Join(kept, ",") != "/a,/c,/d" {
+		t.Errorf("kept %v", kept)
+	}
+
+	calls := 0
+	svc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/mcp/tools" {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"result":true,"data":{"tools":[{"m":"get","v":"/users","l":"List users"},{"m":"get","v":"/secret","l":"Not a tool","mcp":false}]}}`))
+			return
+		}
+		calls++
+		w.WriteHeader(200)
+	}))
+	defer svc.Close()
+	u, _ := url.Parse(svc.URL)
+	port, _ := strconv.Atoi(u.Port())
+	reg := &mockRegistryProxy{data: &types.RegistryData{
+		Services:       map[string]*types.ServiceConfig{"flag": {Port: port, Maintenance: &types.RootMaintenance{Port: types.PortInfo{Type: "inherit"}}}},
+		CustomRegistry: map[string]interface{}{"gateway": map[string]interface{}{"value": map[string]interface{}{"mcp": map[string]interface{}{"enabled": true}}}},
+	}}
+	m := NewMCP(reg, GatewayService{Name: "controller", Version: "1"})
+	ctx := &SOAJSContext{Controller: &ControllerContext{ServiceParams: &types.ServiceParams{}}, Key: mtKey("k", "P"), Log: zap.NewNop(), Awareness: mcpTestAwareness{host: u.Hostname()}}
+	ctx.Key.Application.ACL = map[string]interface{}{"flag": map[string]interface{}{"1": map[string]interface{}{"access": true}}}
+	serve := func(body string) string {
+		rec := httptest.NewRecorder()
+		m.serve(rec, httptest.NewRequest("POST", "/soajs/mcp", strings.NewReader(body)), ctx)
+		return rec.Body.String()
+	}
+	list := serve(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
+	if !strings.Contains(list, `"name":"flag_get_users"`) || strings.Contains(list, "secret") {
+		t.Fatalf("tools/list: %s", list)
+	}
+	flagged := serve(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"flag_get_secret","arguments":{}}}`)
+	unknown := serve(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"flag_nope","arguments":{}}}`)
+	if flagged != strings.Replace(unknown, "flag_nope", "flag_get_secret", 1) || !strings.Contains(flagged, `"Unknown tool: flag_get_secret"`) {
+		t.Errorf("tools/call by the flagged name: %s, an unknown one: %s", flagged, unknown)
+	}
+	if calls != 0 {
+		t.Errorf("the service was called %d times", calls)
 	}
 }
