@@ -48,7 +48,7 @@ The catalog: one item per service, endpoint, daemon, resource, static or custom 
 
 ## Fields of an `endpoint` item
 
-An endpoint is an API outside the cluster: the gateway forwards its calls to the item's URL rather than to a host it discovers. Its fields are those of a `service` item, `type` `endpoint`, `versions[].maintenance` not used, and:
+An endpoint is an API outside the cluster: the gateway forwards its calls to the item's URL rather than to a host it discovers. Its fields are those of a `service` item, `type` `endpoint`, except that `configuration.port` is optional and `versions[].maintenance` is optional and not used (a version may have none), and:
 
 | Path | Type | Required | Values / default | Meaning |
 |---|---|---|---|---|
@@ -86,7 +86,7 @@ How a service that does not match is read, piece by piece (an unreadable latest 
 - `versions` as an object.
 - Dotted versions such as `"1.0"`.
 - `interConnect: null`. No interConnect is an empty array.
-- A version without `maintenance`.
+- A service's or mdaemon's version without `maintenance` (an endpoint's may have none).
 - Daemon `configuration.maintenance` (the old place).
 - `apis` entries without `m`.
 
