@@ -225,6 +225,9 @@
                       "collection": {
                         "type": "string",
                         "minLength": 1
+                      },
+                      "retentionDays": {
+                        "description": "Days call events are kept (default 30). A value that is not a positive number is read as the default, so any value is accepted here; a type here would leave the mongo block, and so call events, out."
                       }
                     },
                     "additionalProperties": false,

@@ -157,6 +157,22 @@ func TestUracUnknownFields(t *testing.T) {
 	}
 }
 
+// events.mongo.retentionDays, which the gateway reads, is accepted with any value; a value
+// that is not a positive number is read as the default.
+func TestEventsRetentionDays(t *testing.T) {
+	byName := load(t)
+	doc := `{"_id":{"$oid":"6a0e000000000000000000e1"},"name":"gateway","created":"DEV","plugged":true,` +
+		`"value":{"events":{"enabled":true,"sink":"mongo","mongo":{"db":"gateway","collection":"call_events","retentionDays":%s}}}}`
+	for _, v := range []string{"30", "7.5", `"x"`, "null"} {
+		if p := valid(t, byName["custom_registry"], strings.Replace(doc, "%s", v, 1)); p != nil {
+			t.Errorf("retentionDays %s: %v", v, p)
+		}
+	}
+	if p := valid(t, byName["custom_registry"], strings.Replace(doc, `,"retentionDays":%s`, `,"other":1`, 1)); p == nil {
+		t.Error("events.mongo stays closed to unknown fields")
+	}
+}
+
 // brokenFixture are the conformance fixture's documents that do not match the schema on purpose,
 // with the policy that reads them (docs/data-schema/imperfect-data.md).
 var brokenFixture = map[string]Policy{
