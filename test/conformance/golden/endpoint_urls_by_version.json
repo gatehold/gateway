@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"data\":{\"inject\":null,\"method\":\"GET\",\"path\":\"/v2base/items\",\"query\":\"\"},\"result\":true}"
+}

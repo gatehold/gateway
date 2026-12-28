@@ -776,6 +776,8 @@ var envDroppable = [][]string{
 	p("services", "controller", "requestTimeout"),
 	p("services", "controller", "requestTimeoutRenewal"),
 	p("services", "controller", "maxPoolSize"),
+	// without it, an endpoint call with no version goes to the item's latest version
+	p("endpoints"),
 }
 
 // CORSOriginRefused is the rule of a CORS origin the gateway does not send: Node.js sends the

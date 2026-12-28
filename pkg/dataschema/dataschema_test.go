@@ -393,3 +393,54 @@ func TestKeyRefFields(t *testing.T) {
 		t.Fatal("no fixture tenant read")
 	}
 }
+
+// Endpoint items: src.url(s) and the secret headers, only for an apibuilder item; the environment's
+// endpoints.deployed.
+func TestEndpointItems(t *testing.T) {
+	byName := load(t)
+	item := func(src string) string {
+		return `{"_id":{"$oid":"6a0e000000000000000000b9"},"name":"ext","type":"endpoint","configuration":{"port":4500},
+		"src":` + src + `,"versions":[{"version":"1","extKeyRequired":true}]}`
+	}
+	for _, tt := range []struct {
+		name, src string
+		ok        bool
+	}{
+		{"url", `{"provider":"apibuilder","url":"https://api.example.com/base"}`, true},
+		{"urls and secret headers", `{"provider":"apibuilder","url":"http://10.0.0.5:8080","secretHeader":{"name":"X-Api-Key","value":"s"},
+			"urls":[{"version":"1","url":"https://v1.example.com","secretHeader":{"name":"Authorization","value":"Bearer t"}}]}`, true},
+		{"another provider, no url", `{"provider":"github","owner":"o"}`, true},
+		{"no url", `{"provider":"apibuilder"}`, false},
+		{"not http", `{"provider":"apibuilder","url":"ftp://example.com"}`, false},
+		{"no host", `{"provider":"apibuilder","url":"https:///x"}`, false},
+		{"reserved header", `{"provider":"apibuilder","url":"https://a.example","secretHeader":{"name":"Host","value":"x"}}`, false},
+		{"reserved header, any case", `{"provider":"apibuilder","url":"https://a.example","secretHeader":{"name":"SoajsInjectObj","value":"x"}}`, false},
+		{"header name not a token", `{"provider":"apibuilder","url":"https://a.example","secretHeader":{"name":"X Key","value":"x"}}`, false},
+		{"header value with a newline", `{"provider":"apibuilder","url":"https://a.example","secretHeader":{"name":"X-Key","value":"a\nb"}}`, false},
+		{"empty header value", `{"provider":"apibuilder","url":"https://a.example","secretHeader":{"name":"X-Key","value":""}}`, false},
+	} {
+		if p := valid(t, byName["marketplace"], item(tt.src)); (p == nil) != tt.ok {
+			t.Errorf("%s: valid %v, want %v: %v", tt.name, p == nil, tt.ok, p)
+		}
+	}
+	env := func(endpoints string) string {
+		return `{"_id":{"$oid":"6a0e000000000000000000e1"},"code":"DEV","domain":"d","protocol":"http","port":80,
+		"deployer":{"type":"manual","selected":"manual"},"dbs":{"config":{"prefix":""},"databases":{}},"services":{},"endpoints":` + endpoints + `}`
+	}
+	// only the findings under /endpoints: the document is otherwise a minimal one
+	endpointProblems := func(endpoints string) []Problem {
+		var out []Problem
+		for _, p := range valid(t, byName["environment"], env(endpoints)) {
+			if strings.HasPrefix(p.Instance, "/endpoints") {
+				out = append(out, p)
+			}
+		}
+		return out
+	}
+	if p := endpointProblems(`{"deployed":{"ext":["1","2"]}}`); p != nil {
+		t.Errorf("endpoints.deployed: %v", p)
+	}
+	if p := endpointProblems(`{"deployed":{"ext":"1"}}`); p == nil {
+		t.Error("endpoints.deployed.<name> must be a list")
+	}
+}

@@ -2,6 +2,7 @@ package registry
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/gatehold/gateway/pkg/types"
@@ -119,5 +120,57 @@ func TestAvailable(t *testing.T) {
 	}
 	if available(map[string]interface{}{"created": "STG", "shared": true, "sharedEnvs": map[string]interface{}{"PROD": true}}, "DEV") {
 		t.Error("shared to another environment")
+	}
+}
+
+// An apibuilder item gets its type, subType and src (without secrets); an endpoint among them its
+// upstream. Any other provider is read as a service.
+func TestAddServiceEndpoint(t *testing.T) {
+	item := &marketItem{Name: "ext", Type: "endpoint"}
+	item.Configuration.Port, item.Configuration.SubType = 4500, "rest"
+	item.Src = map[string]interface{}{
+		"provider": "apibuilder", "url": "https://api.example.com/base",
+		"secretHeader": map[string]interface{}{"name": "X-Api-Key", "value": "item secret"},
+		"urls": []interface{}{
+			map[string]interface{}{"version": "1", "url": "https://v1.example.com", "secretHeader": map[string]interface{}{"name": "X-Api-Key", "value": "v1 secret"}},
+			map[string]interface{}{"version": "2", "url": "https://v2.example.com"},
+		},
+	}
+	item.Versions = []marketVersion{{Version: "1"}, {Version: "2"}}
+	services := map[string]*types.ServiceConfig{}
+	addService(services, item)
+	svc := services["ext"]
+	if svc.Type != "endpoint" || svc.SubType != "rest" || svc.Endpoint == nil || svc.Version != "2" {
+		t.Fatalf("%+v", svc)
+	}
+	ep := svc.Endpoint
+	if ep.URL != "https://api.example.com/base" || ep.URLs["1"] != "https://v1.example.com" || ep.URLs["2"] != "https://v2.example.com" {
+		t.Errorf("urls: %+v", ep)
+	}
+	if ep.Secret == nil || ep.Secret.Value != "item secret" || ep.VersionSecrets["1"].Value != "v1 secret" || ep.VersionSecrets["2"] != nil {
+		t.Errorf("secrets: %+v", ep)
+	}
+	dump, err := json.Marshal(svc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(dump), "secret") || !strings.Contains(string(dump), `"url":"https://api.example.com/base"`) {
+		t.Errorf("registry dump: %s", dump)
+	}
+	if item.Src["secretHeader"] == nil {
+		t.Error("the marketplace item was changed")
+	}
+
+	// another provider: a service, no type, src nor upstream
+	item.Src = map[string]interface{}{"provider": "github"}
+	addService(services, item)
+	if svc := services["ext"]; svc.Type != "" || svc.Src != nil || svc.Endpoint != nil {
+		t.Errorf("github: %+v", svc)
+	}
+	// an apibuilder service: its type and src, no upstream
+	item.Type, item.Src = "service", map[string]interface{}{"provider": "apibuilder", "url": "https://x.example"}
+	addService(services, item)
+	if svc := services["ext"]; svc.Type != "service" || svc.Src == nil || svc.Endpoint != nil {
+		t.Errorf("apibuilder service: %+v", svc)
 	}
 }

@@ -110,12 +110,21 @@ func GotoService(reg registry.Registry, aw awareness.Awareness, mon *Monitor, pr
 				return
 			}
 			svc := regData.Services[serviceName]
-			if svc == nil || svc.Port == 0 || (os.Getenv("SOAJS_DEPLOY_HA") == "" && svc.Hosts == nil) {
+			endpoint := isEndpoint(svc)
+			if svc == nil || svc.Port == 0 || (os.Getenv("SOAJS_DEPLOY_HA") == "" && svc.Hosts == nil && !endpoint) {
 				soajsCtx.Log.Error("Service [" + serviceName + "] couldn't be matched to a service or the service entry in registry is missing [port || hosts]")
 				WriteCode(w, 130)
 				return
 			}
 			version := info.ServiceVersion
+			if version == "" && endpoint {
+				version = endpointVersion(regData, serviceName, svc)
+				if version == "" {
+					WriteCode(w, 130)
+					return
+				}
+				info.ServiceVersion = version
+			}
 			if version == "" {
 				version = aw.GetLatestVersion(serviceName)
 				if version == "" {
@@ -424,13 +433,35 @@ func redirect(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, re
 		return
 	}
 	svc := regData.Services[name]
-	hostInfo, err := aw.GetHost(name, version)
-	if err != nil {
-		soajsCtx.Log.Error("Unable to find any healthy host for service [" + name + "@" + version + "]")
-		WriteCode(w, 133)
-		return
+	// an endpoint's calls go to its URL (endpoint.go); a service's to a healthy host
+	var (
+		host      string
+		target    string
+		secret    *types.SecretHeader
+		transport = proxyTransport
+		heartbeat func() bool
+	)
+	if isEndpoint(svc) {
+		base, sh := endpointUpstream(svc, name, version, soajsCtx.Key)
+		u, err := endpointTarget(base, params.URLInfo.URL)
+		if err != nil {
+			// the URL can carry credentials in its query: never logged
+			soajsCtx.Log.Error("Endpoint [" + name + "@" + version + "] has no http or https URL")
+			WriteCode(w, 133)
+			return
+		}
+		host, target, secret, transport, heartbeat = u.Hostname(), u.String(), sh, endpointTransport, alwaysHealthy
+	} else {
+		hostInfo, err := aw.GetHost(name, version)
+		if err != nil {
+			soajsCtx.Log.Error("Unable to find any healthy host for service [" + name + "@" + version + "]")
+			WriteCode(w, 133)
+			return
+		}
+		host = hostInfo.Host
+		target = "http://" + net.JoinHostPort(host, strconv.Itoa(svc.Port)) + params.URLInfo.URL
+		heartbeat = func() bool { return serviceHeartbeat(regData, svc, host) }
 	}
-	host := hostInfo.Host
 
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
@@ -445,9 +476,7 @@ func redirect(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, re
 		if requestTOR == 0 {
 			requestTOR = gw.RequestTimeoutRenewal
 		}
-		go m.run(soajsCtx.Log, time.Duration(requestTO)*100*time.Millisecond, requestTOR, func() bool {
-			return serviceHeartbeat(regData, svc, host)
-		})
+		go m.run(soajsCtx.Log, time.Duration(requestTO)*100*time.Millisecond, requestTOR, heartbeat)
 	}
 
 	// the soamonitor record of a redirect (not simpleRTS)
@@ -462,7 +491,6 @@ func redirect(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, re
 		}
 	}
 
-	target := "http://" + net.JoinHostPort(host, strconv.Itoa(svc.Port)) + params.URLInfo.URL
 	var body io.Reader = http.NoBody
 	if r.Body != nil && r.Body != http.NoBody {
 		mb := monitoredBody{ReadCloser: r.Body, m: m}
@@ -484,6 +512,14 @@ func redirect(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, re
 	if simple {
 		out.Host = host
 	}
+	if secret != nil {
+		// an endpoint's own Host, not the gateway's (docs/differences.md), and its secret header,
+		// set after the request's headers so a caller cannot replace it
+		out.Host = ""
+		out.Header.Set(secret.Name, secret.Value)
+	} else if isEndpoint(svc) {
+		out.Host = ""
+	}
 	if gw.Authorization != nil && *gw.Authorization {
 		authorize(r, out, regData)
 	}
@@ -498,7 +534,15 @@ func redirect(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext, re
 			idem.proxied = true
 		}
 	}
-	resp, err := proxyTransport.RoundTrip(out)
+	resp, err := transport.RoundTrip(out)
+	if addr, refused := refusedAddress(err); refused {
+		// answered as a service without a healthy host (133)
+		soajsCtx.Log.Error("Endpoint [" + name + "@" + version + "] refused: its host is or resolves to " + addr.String())
+		m.respond(133)
+		idem.release()
+		send()
+		return
+	}
 	if err != nil {
 		if !m.isEnded() {
 			soajsCtx.Log.Error(logErr(err) + " with [" + name + "@" + version + "]")

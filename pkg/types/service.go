@@ -15,16 +15,44 @@ type ServiceConfig struct {
 	Version string `json:"version,omitempty"`
 	// ExtKeyRequired and OAuth are the latest version's, at the root as Node.js's registry gives
 	// them (modules/registry/index.js:224-234): the gateway does not read them, the SDKs do.
-	ExtKeyRequired        *bool                   `json:"extKeyRequired,omitempty"`
-	OAuth                 *bool                   `json:"oauth,omitempty"`
-	Authorization         *bool                   `json:"authorization,omitempty"`
-	Port                  int                     `json:"port"`
+	ExtKeyRequired *bool `json:"extKeyRequired,omitempty"`
+	OAuth          *bool `json:"oauth,omitempty"`
+	Authorization  *bool `json:"authorization,omitempty"`
+	// Port is left out of the dump when 0, as Node.js leaves out an undefined one: only an
+	// endpoint item may have none (it then has no route).
+	Port                  int                     `json:"port,omitempty"`
 	OPort                 int                     `json:"oport,omitempty"`
 	RequestTimeoutRenewal int                     `json:"requestTimeoutRenewal"`
 	RequestTimeout        int                     `json:"requestTimeout"`
 	Versions              map[string]*VersionInfo `json:"versions,omitempty"`
 	Maintenance           *RootMaintenance        `json:"maintenance,omitempty"`
 	Hosts                 *ServiceHosts           `json:"hosts,omitempty"`
+	// Type, SubType and Src are copied from an item whose src.provider is "apibuilder", as
+	// Node.js copies them (modules/registry/index.js:193-197); Src without its secret headers.
+	Type    string                 `json:"type,omitempty"`
+	SubType string                 `json:"subType,omitempty"`
+	Src     map[string]interface{} `json:"src,omitempty"`
+	// Endpoint is where the calls of an endpoint item (Type "endpoint") go. Never in the
+	// registry dump: it holds the secret headers.
+	Endpoint *Endpoint `json:"-"`
+}
+
+// Endpoint is the upstream of an endpoint item (docs/data-schema/marketplace.md): src.url, the
+// src.urls by version, and the secret headers the gateway adds to each forwarded call.
+type Endpoint struct {
+	URL  string
+	URLs map[string]string
+	// Secret is src.secretHeader; VersionSecrets the src.urls[].secretHeader by version, which
+	// take its place for that version.
+	Secret         *SecretHeader
+	VersionSecrets map[string]*SecretHeader
+}
+
+// SecretHeader is a header the gateway adds to the calls it forwards to an endpoint. Its value is
+// never logged nor recorded.
+type SecretHeader struct {
+	Name  string
+	Value string
 }
 
 // DaemonConfig is a registry mdaemon entry (registry.daemons.<name>).
