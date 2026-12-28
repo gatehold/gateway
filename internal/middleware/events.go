@@ -342,6 +342,7 @@ func (ce *CallEvents) event(r *http.Request, soajsCtx *SOAJSContext, ew *eventWr
 	}
 	if key := soajsCtx.Key; key != nil {
 		ev.Product, ev.Package, ev.AppID = key.Application.Product, key.Application.Package, key.Application.AppID
+		ev.KeyRef = key.ExtKeyRef
 	}
 	ev.User = eventUser(soajsCtx, params)
 	return ev

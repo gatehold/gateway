@@ -297,7 +297,19 @@ func TestConformance(t *testing.T) {
 		if uri == "" {
 			t.Skip("set CONFORMANCE_MONGO_URI, or use run.sh")
 		}
-		got := callEvents(t, uri)
+		got, keyRefs := callEvents(t, uri)
+		if impl == "go" {
+			// TEMPORARY, until the Node.js gateway writes keyRef too: Go's keyRef is checked here,
+			// against the fixture's refs, and left out of the comparison below.
+			if len(keyRefs) == 0 {
+				t.Error("Go wrote no keyRef, though the fixture's extKeys of CONF and DBTN have refs")
+			}
+			for ref := range keyRefs {
+				if ref != "ext_cf00000000000001" && ref != "ext_cf00000000000002" {
+					t.Errorf("Go wrote keyRef %q, not one of the fixture's refs", ref)
+				}
+			}
+		}
 		golden := filepath.Join("golden", "_call_events.json")
 		if *record {
 			writeJSON(t, golden, got)
@@ -517,10 +529,15 @@ func writeJSON(t *testing.T, path string, v interface{}) {
 // eventsMasked are the call event fields that change on every run.
 var eventsMasked = []string{"_id", "ts", "durationMs", "requestId"}
 
+// eventsNotInNode are call event fields the Node.js gateway does not write yet: TEMPORARY, left
+// out of the comparison and checked on their own until the Node.js release that writes them
+// (README "Temporary exceptions"; docs/differences.md).
+var eventsNotInNode = []string{"keyRef"}
+
 // callEvents reads conformance_gateway.call_events once the gateway stopped writing (no new event
 // for 2.5 s, at most 20 s): each document without the masked fields, as canonical extended JSON
 // with sorted keys, so field types (Int32, Long, Double) are compared too; sorted.
-func callEvents(t *testing.T, uri string) []json.RawMessage {
+func callEvents(t *testing.T, uri string) ([]json.RawMessage, map[string]int) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
 	defer cancel()
@@ -549,6 +566,7 @@ func callEvents(t *testing.T, uri string) []json.RawMessage {
 	}
 	defer cur.Close(ctx)
 	var out []string
+	keyRefs := map[string]int{}
 	for cur.Next(ctx) {
 		var doc bson.D
 		if err := bson.Unmarshal(cur.Current, &doc); err != nil {
@@ -557,10 +575,14 @@ func callEvents(t *testing.T, uri string) []json.RawMessage {
 		kept := bson.D{}
 		for _, e := range doc {
 			masked := false
-			for _, m := range eventsMasked {
+			for _, m := range append(eventsMasked, eventsNotInNode...) {
 				if e.Key == m {
 					masked = true
 				}
+			}
+			if e.Key == "keyRef" {
+				ref, _ := e.Value.(string)
+				keyRefs[ref]++
 			}
 			if !masked {
 				kept = append(kept, e)
@@ -582,7 +604,7 @@ func callEvents(t *testing.T, uri string) []json.RawMessage {
 	for i, s := range out {
 		raw[i] = json.RawMessage(s)
 	}
-	return raw
+	return raw, keyRefs
 }
 
 // The /soajs/acl compare ignores key order and finalACL route order, nothing else.

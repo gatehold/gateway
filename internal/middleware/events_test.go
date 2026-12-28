@@ -109,6 +109,7 @@ func TestCallEvents_Fields(t *testing.T) {
 	req.Header.Set("X-Forwarded-For", "10.1.2.3")
 	key := mtKey(eventsSecretKey, "P_PKG")
 	key.Application.AppID = "app1"
+	key.ExtKeyRef = "ext_0123456789abcdef"
 	key.Tenant.Main = &types.TenantRef{ID: "main-1", Code: "MAIN"}
 	rec := e.serve(req, func(c *SOAJSContext) {
 		c.Key = key
@@ -138,7 +139,7 @@ func TestCallEvents_Fields(t *testing.T) {
 	if ev.Tenant == nil || ev.Tenant.ID != "tenant-123" || ev.Tenant.Code != "MYTEN" || ev.Tenant.Main == nil || ev.Tenant.Main.Code != "MAIN" {
 		t.Errorf("tenant %+v", ev.Tenant)
 	}
-	if ev.Product != "PROD" || ev.Package != "P_PKG" || ev.AppID != "app1" {
+	if ev.Product != "PROD" || ev.Package != "P_PKG" || ev.AppID != "app1" || ev.KeyRef != "ext_0123456789abcdef" {
 		t.Errorf("key %+v", ev)
 	}
 	if ev.User == nil || ev.User.ID != "u1" || ev.User.Username != "agent1" || !ev.User.Agent {

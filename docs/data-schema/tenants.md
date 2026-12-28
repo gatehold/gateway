@@ -45,7 +45,7 @@ Tenants, their applications and keys, and their oauth settings.
 | `….config.<env>.gateway.validateTokenAccount.email`, `phone` | boolean | | | Refuses a token whose email or phone no longer matches the user (146). |
 | `….config.<env>.gateway.throttling.<service>` | object or array | | as in custom_registry `traffic.throttling` | Tenant-level strategy. Wins over the custom registry. |
 | `applications[].keys[].extKeys[].extKey` | string | yes | hex | The external key clients send. |
-| `….extKeys[].ref` | any | | a string the writing service generates | A stable reference to the ext key, as for the key. Not used by the gateway; any value is accepted. |
+| `….extKeys[].ref` | any | | a string the writing service generates | A stable reference to the ext key, as for the key. Any value is accepted; a string is written to call events as `keyRef` ([call_events](call_events.md)), anything else is read as none. |
 | `….extKeys[].env` | string | yes | uppercase env code | Only valid in that environment (144). |
 | `….extKeys[].expDate` | integer (ms) \| null | | `null` or missing: never expires | |
 | `….extKeys[].device` | object \| null | | `null` or `{}`: no restriction; otherwise `allow` and/or `deny` | Device restriction (156). |
