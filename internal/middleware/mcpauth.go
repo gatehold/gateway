@@ -89,11 +89,16 @@ type authMatch struct {
 }
 
 // resolveEntry is the entry of a request: by the product of the key, by the host, the default.
-func resolveEntry(r *http.Request, prov provision.Provision, auth map[string]interface{}, key string) *authMatch {
-	if key != "" && auth["byProduct"] != nil {
+// With mcp.products, a key of another product finds no entry, as when MCP is off.
+func resolveEntry(r *http.Request, prov provision.Provision, auth map[string]interface{}, key string, mcp map[string]interface{}) *authMatch {
+	limited := mcpLimited(mcp)
+	if key != "" && (auth["byProduct"] != nil || limited) {
 		product := ""
 		if k, _ := prov.GetExternalKeyData(key); k != nil {
 			product = k.Application.Product
+		}
+		if limited && !mcpProductAllowed(mcp, product, nil) {
+			return nil
 		}
 		if e := ownEntry(auth["byProduct"], product); e != nil {
 			return &authMatch{"product/" + product, e}
@@ -161,7 +166,7 @@ func WellKnown(reg registry.Registry, prov provision.Provision) Middleware {
 				if i := strings.IndexByte(uri, '?'); i != -1 {
 					queryKey = firstQueryValue(uri[i:], "key")
 				}
-				match := resolveEntry(r, prov, auth, queryKey)
+				match := resolveEntry(r, prov, auth, queryKey, mcpEntry(reg.Get()))
 				if match == nil {
 					next.ServeHTTP(w, r)
 					return
@@ -268,7 +273,7 @@ func MCPAuthorize(reg registry.Registry, prov provision.Provision) Middleware {
 					next.ServeHTTP(w, r)
 					return
 				}
-				if resolveEntry(r, prov, auth, r.Header.Get("key")) == nil {
+				if resolveEntry(r, prov, auth, r.Header.Get("key"), mcp) == nil {
 					next.ServeHTTP(w, r)
 					return
 				}

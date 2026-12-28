@@ -17,6 +17,7 @@ import (
 	"github.com/gatehold/gateway/pkg/registry"
 	"github.com/gatehold/gateway/pkg/types"
 	"github.com/gatehold/gateway/pkg/version"
+	"go.uber.org/zap"
 )
 
 const (
@@ -64,6 +65,54 @@ func mcpConfigOf(regData *types.RegistryData) *mcpConfig {
 		timeout:  time.Duration(num("timeout", 10000)) * time.Millisecond,
 		maxTools: int(num("maxTools", 300)),
 	}
+}
+
+var mcpProductsWarned struct {
+	sync.Mutex
+	seen string
+}
+
+// mcpLimited: mcp.products is set (whatever its value).
+func mcpLimited(mcp map[string]interface{}) bool {
+	_, ok := mcp["products"]
+	return ok
+}
+
+// mcpProductAllowed: mcp.products limits the MCP endpoint to given products. Absent: every
+// product. A non-empty array of strings: only those product codes, matched exactly. Anything else
+// ([], null, not an array, a non-string item): no product, and one error in the log per value.
+func mcpProductAllowed(mcp map[string]interface{}, product string, log *zap.Logger) bool {
+	v, ok := mcp["products"]
+	if !ok {
+		return true
+	}
+	list, isList := v.([]interface{})
+	valid := isList && len(list) > 0
+	for _, p := range list {
+		if _, isString := p.(string); !isString {
+			valid = false
+		}
+	}
+	if !valid {
+		seen, _ := json.Marshal(v)
+		mcpProductsWarned.Lock()
+		first := mcpProductsWarned.seen != string(seen)
+		mcpProductsWarned.seen = string(seen)
+		mcpProductsWarned.Unlock()
+		if first && log != nil {
+			log.Error("MCP: mcp.products must be a non-empty array of product codes; no product may use MCP until it is fixed")
+		}
+		return false
+	}
+	if product == "" {
+		return false
+	}
+	for _, p := range list {
+		if p.(string) == product {
+			return true
+		}
+	}
+	return false
 }
 
 func mcpEntry(regData *types.RegistryData) map[string]interface{} {
@@ -127,7 +176,22 @@ func mcpSend(w http.ResponseWriter, status int, body *omap, headers map[string]s
 // POST; a body over 1 MB answers 413, one that is not JSON 400, a batch 400, an invalid request
 // 400, a notification 202; otherwise the method's answer.
 func (m *MCP) serve(w http.ResponseWriter, r *http.Request, soajsCtx *SOAJSContext) {
-	config := mcpConfigOf(m.reg.Get())
+	regData := m.reg.Get()
+	config := mcpConfigOf(regData)
+	// mcp.products: a key of another product gets the same answer as when MCP is off
+	if config != nil {
+		product := ""
+		var log *zap.Logger
+		if soajsCtx != nil {
+			if soajsCtx.Key != nil {
+				product = soajsCtx.Key.Application.Product
+			}
+			log = soajsCtx.Log
+		}
+		if !mcpProductAllowed(mcpEntry(regData), product, log) {
+			config = nil
+		}
+	}
 	if config == nil {
 		_ = WriteError(w, http.StatusNotFound, 190, "MCP is not enabled in this environment.")
 		return

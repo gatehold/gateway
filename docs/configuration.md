@@ -56,6 +56,7 @@ The registry is the environment document with its databases (`dbs`, resolved aga
 | `gateway.idempotency` | `Idempotency-Key` handling per service and API (memory or mongo model). |
 | `gateway.cache` | GET answer caching per service and API, and `POST /cache/invalidate` (mongo model). |
 | `gateway.mcp.enabled` | `/soajs/mcp`. With `gateway.mcp.auth`, the 401 challenge and the `/.well-known` metadata. |
+| `gateway.mcp.products` | Limits the MCP endpoint to given products: a non-empty array of product codes, matched exactly against the product of the key the request uses (the gateway's own key resolution). A key of another product gets the answer of MCP not enabled (404, 190), on every method, and no auth-flow metadata or 401. `[]` or a value that is not an array of strings allows no product (one error logged per value). Absent: every product. |
 | `gateway.traffic` | Throttling overrides and the model, and `ip2ban`; the strategies are in `serviceConfig.throttling`. |
 | `gateway.lastSeen` | Reporting user activity to urac. |
 | `gateway.events` | Call events: one record per call, written to a time-series collection (`mongo`) or the log, off the request path ([call_events.md](data-schema/call_events.md)). |
