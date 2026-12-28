@@ -19,6 +19,24 @@
       }
     },
     {
+      "_id": {"$oid": "6a0e000000000000000000c5"},
+      "type": "accessToken",
+      "token": "c0f0000000000000000000000000000000000005",
+      "expires": {"$date": "2099-01-01T00:00:00Z"},
+      "clientId": "6a0e00000000000000000004",
+      "env": "dev",
+      "user": {
+        "_id": {"$oid": "6a0e000000000000000000c6"},
+        "id": "6a0e000000000000000000c6",
+        "loginMode": "oauth",
+        "deviceId": null,
+        "agent": null,
+        "username": "conformance_cnfb",
+        "groups": ["owner"],
+        "tenant": {"id": "6a0e00000000000000000004", "code": "CNFB"}
+      }
+    },
+    {
       "_id": {"$oid": "6a0e000000000000000001a1"},
       "type": "accessToken",
       "token": "c0f0000000000000000000000000000000000003",

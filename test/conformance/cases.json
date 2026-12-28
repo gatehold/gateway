@@ -1276,34 +1276,37 @@
   },
   {
     "name": "mcp_products_unlisted_initialize",
-    "about": "mcp.products lists CONF: a key of CNFP gets the answer of MCP not enabled, 404 (190)",
+    "about": "mcp.products lists CONF: a CNFP key and token get the answer of MCP not enabled, 404 (190)",
     "method": "POST",
     "path": "/soajs/mcp",
     "headers": {
       "Content-Type": "application/json",
-      "key": "$KEY_BROKEN"
+      "key": "$KEY_BROKEN",
+      "access_token": "$TOKEN_CNFB"
     },
     "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{},\"clientInfo\":{\"name\":\"conformance\",\"version\":\"1\"}}}"
   },
   {
     "name": "mcp_products_unlisted_tools_list",
-    "about": "mcp.products lists CONF: a key of CNFP gets the answer of MCP not enabled, 404 (190)",
+    "about": "mcp.products lists CONF: a CNFP key and token get the answer of MCP not enabled, 404 (190)",
     "method": "POST",
     "path": "/soajs/mcp",
     "headers": {
       "Content-Type": "application/json",
-      "key": "$KEY_BROKEN"
+      "key": "$KEY_BROKEN",
+      "access_token": "$TOKEN_CNFB"
     },
     "body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}"
   },
   {
     "name": "mcp_products_unlisted_tools_call",
-    "about": "mcp.products lists CONF: a key of CNFP gets the answer of MCP not enabled, 404 (190)",
+    "about": "mcp.products lists CONF: a CNFP key and token get the answer of MCP not enabled, 404 (190)",
     "method": "POST",
     "path": "/soajs/mcp",
     "headers": {
       "Content-Type": "application/json",
-      "key": "$KEY_BROKEN"
+      "key": "$KEY_BROKEN",
+      "access_token": "$TOKEN_CNFB"
     },
     "body": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"conform_get_hello\",\"arguments\":{}}}"
   },
