@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/gatehold/gateway/pkg/types"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 // mcpVectors are outputs of the Node.js functions (testdata/mcp_vectors.json, made with Node.js
@@ -161,11 +163,11 @@ func TestMCPAuthHelpers(t *testing.T) {
 	}
 	prov := &mockProvision{keys: map[string]*types.Key{"k": mtKey("k", "P")}}
 	prov.keys["k"].Application.Product = "P"
-	if m := resolveEntry(r, prov, auth, "k"); m == nil || m.id != "product/P" {
+	if m := resolveEntry(r, prov, auth, "k", nil); m == nil || m.id != "product/P" {
 		t.Errorf("by product: %+v", m)
 	}
 	// the host entry has no token endpoint: the default
-	if m := resolveEntry(r, prov, auth, ""); m == nil || m.id != "default" {
+	if m := resolveEntry(r, prov, auth, "", nil); m == nil || m.id != "default" {
 		t.Errorf("by host: %+v", m)
 	}
 	if entryByID(r, auth, "product/P") == nil || entryByID(r, auth, "host") != nil || entryByID(r, auth, "nope") != nil {
@@ -206,5 +208,104 @@ func TestMCPToolsFromAnswer(t *testing.T) {
 	b, _ := json.Marshal(newOmap().set("z", 1.0).set("a", "x"))
 	if string(b) != `{"z":1,"a":"x"}` {
 		t.Errorf("marshal %s", b)
+	}
+}
+
+// mcp.products limits /soajs/mcp to given products: absent, every product; listed, works; another
+// product, [] or a malformed value, the not-enabled answer byte for byte, on every method.
+func TestMCPServe_Products(t *testing.T) {
+	core, logs := observer.New(zap.ErrorLevel)
+	reg := &mockRegistryProxy{data: &types.RegistryData{}}
+	set := func(mcp map[string]interface{}) {
+		reg.data.CustomRegistry = map[string]interface{}{"gateway": map[string]interface{}{"value": map[string]interface{}{"mcp": mcp}}}
+	}
+	m := NewMCP(reg, GatewayService{Name: "controller", Version: "1"})
+	ctx := &SOAJSContext{Controller: &ControllerContext{ServiceParams: &types.ServiceParams{}}, Key: mtKey("k", "P"), Log: zap.New(core)}
+	ctx.Key.Application.Product = "P"
+	serve := func(body string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		m.serve(rec, httptest.NewRequest("POST", "/soajs/mcp", strings.NewReader(body)), ctx)
+		return rec
+	}
+	bodies := []string{
+		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}`,
+		`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`,
+		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"x","arguments":{}}}`,
+	}
+	reg.data.CustomRegistry = map[string]interface{}{}
+	off := serve(bodies[0])
+	if off.Code != 404 {
+		t.Fatalf("off: %d", off.Code)
+	}
+	same := func(what string, rec *httptest.ResponseRecorder) {
+		t.Helper()
+		if rec.Code != off.Code || rec.Body.String() != off.Body.String() || rec.Header().Get("Content-Type") != off.Header().Get("Content-Type") ||
+			rec.Header().Get("Content-Length") != off.Header().Get("Content-Length") {
+			t.Errorf("%s: %d %s, want the off answer %d %s", what, rec.Code, rec.Body.String(), off.Code, off.Body.String())
+		}
+	}
+	works := func(what string) {
+		t.Helper()
+		for _, b := range bodies {
+			if rec := serve(b); rec.Code != 200 || strings.Contains(rec.Body.String(), `"codes":[190]`) {
+				t.Errorf("%s %.40s: %d %s", what, b, rec.Code, rec.Body.String())
+			}
+		}
+	}
+	set(map[string]interface{}{"enabled": true})
+	works("absent")
+	set(map[string]interface{}{"enabled": true, "products": []interface{}{"Q", "P"}})
+	works("listed")
+	for name, products := range map[string]interface{}{
+		"another": []interface{}{"Q"}, "case": []interface{}{"p"}, "empty": []interface{}{},
+		"string": "P", "number item": []interface{}{"P", 1.0}, "null": nil, "object": map[string]interface{}{"P": true},
+	} {
+		set(map[string]interface{}{"enabled": true, "products": products})
+		for _, b := range bodies {
+			same(name, serve(b))
+		}
+	}
+	// one error per malformed value, naming no product
+	if n := logs.Len(); n != 5 {
+		t.Errorf("%d errors logged, want 5", n)
+	}
+	for _, e := range logs.All() {
+		if strings.Contains(e.Message, `"P"`) {
+			t.Errorf("the log names a product: %s", e.Message)
+		}
+	}
+}
+
+// With mcp.products, the auth flow's metadata and 401 are not given for a key of another product.
+func TestMCPAuthProducts(t *testing.T) {
+	auth := map[string]interface{}{
+		"default":   map[string]interface{}{"authorization_endpoint": "a", "token_endpoint": "t"},
+		"byProduct": map[string]interface{}{"P": map[string]interface{}{"authorization_endpoint": "pa", "token_endpoint": "pt"}},
+	}
+	r := httptest.NewRequest("GET", "/x", nil)
+	prov := &mockProvision{keys: map[string]*types.Key{"k": mtKey("k", "P"), "o": mtKey("o", "O")}}
+	prov.keys["k"].Application.Product = "P"
+	prov.keys["o"].Application.Product = "O"
+	limit := func(products interface{}) map[string]interface{} {
+		return map[string]interface{}{"enabled": true, "products": products}
+	}
+	if m := resolveEntry(r, prov, auth, "k", limit([]interface{}{"P"})); m == nil || m.id != "product/P" {
+		t.Errorf("listed: %+v", m)
+	}
+	if m := resolveEntry(r, prov, auth, "o", limit([]interface{}{"P"})); m != nil {
+		t.Errorf("another product: %+v", m)
+	}
+	if m := resolveEntry(r, prov, auth, "o", map[string]interface{}{"enabled": true}); m == nil || m.id != "default" {
+		t.Errorf("absent: %+v", m)
+	}
+	if m := resolveEntry(r, prov, auth, "k", limit([]interface{}{})); m != nil {
+		t.Errorf("empty: %+v", m)
+	}
+	if m := resolveEntry(r, prov, auth, "k", limit("P")); m != nil {
+		t.Errorf("malformed: %+v", m)
+	}
+	// no key: today's handling
+	if m := resolveEntry(r, prov, auth, "", limit([]interface{}{"O"})); m == nil || m.id != "default" {
+		t.Errorf("no key: %+v", m)
 	}
 }
