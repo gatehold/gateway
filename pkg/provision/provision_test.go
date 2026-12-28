@@ -41,6 +41,38 @@ func tenantFixture(t *testing.T, expDate string) *tenantDoc {
 	return &d
 }
 
+// An extKey's ref is carried on when it is a string, for call events; any other value is read
+// as none, and the tenant is read all the same.
+func TestKeyDataRef(t *testing.T) {
+	raw := `{"_id":"6a0e00000000000000000001","code":"CONF","name":"Conf","type":"product","locked":false,"profile":{},
+		"oauth":{"secret":"s","type":2,"disabled":0,"loginMode":"urac"},
+		"applications":[{"appId":"6a0e000000000000000000a2","product":"CONF","package":"CONF_DEFAULT","_TTL":60000,
+		"keys":[{"key":"k1","config":{},
+		"extKeys":[{"extKey":"e1","ref":"ext_00000000000000e1","env":"DEV","device":null,"geo":null,"expDate":null},
+		           {"extKey":"e2","ref":7,"env":"DEV","device":null,"geo":null,"expDate":null},
+		           {"extKey":"e3","env":"DEV","device":null,"geo":null,"expDate":null}]}]}]}`
+	var d tenantDoc
+	if err := json.Unmarshal([]byte(raw), &d); err != nil {
+		t.Fatal(err)
+	}
+	p := newTestProvision()
+	now := time.Now().UnixMilli()
+	p.ingestTenant(&d, now, nil)
+	entry := p.keys["k1"]
+	if entry == nil {
+		t.Fatal("the key was not read")
+	}
+	for extKey, want := range map[string]string{"e1": "ext_00000000000000e1", "e2": "", "e3": ""} {
+		k := keyData(entry, extKey, now)
+		if k == nil {
+			t.Fatalf("%s did not resolve", extKey)
+		}
+		if k.ExtKeyRef != want {
+			t.Errorf("%s: ref %q, want %q", extKey, k.ExtKeyRef, want)
+		}
+	}
+}
+
 func TestKeyData(t *testing.T) {
 	p := newTestProvision()
 	past := time.Now().Add(-time.Hour).UnixMilli()

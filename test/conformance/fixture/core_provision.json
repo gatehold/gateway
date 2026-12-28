@@ -1445,6 +1445,7 @@
               "extKeys": [
                 {
                   "extKey": "5bbf311a30f4acaec52b7472be854cc95259156275114822ad91615d02d27609ac1ebf7aecfdc2355849a594cc55d042d9906c2c0190a3b7d5f5935d8053a953ede02160a6f8429f1ba971b8d9d6fe6afe7c59af3462d188c4b1a08e9c07670e",
+                  "ref": "ext_cf00000000000001",
                   "env": "DEV",
                   "label": "conformance default",
                   "device": null,
@@ -1953,6 +1954,7 @@
               "extKeys": [
                 {
                   "extKey": "5bbf311a30f4acaec52b7472be854cc92a688050ab8b4c65b32000cbc9699d1d3a106575479749cdb84c50721a91114c6b37466822a73afe81da0776a62d7660f95628343b1423d438eef3b40607777da2c6028b062e623f33ce704ed2d6c2fabfc8ce466e1a8887e8f9c16a566ca64c",
+                  "ref": "ext_cf00000000000002",
                   "env": "DASHBOARD",
                   "label": "conformance console",
                   "device": null,

@@ -36,6 +36,12 @@ test/conformance/run.sh node    # check the recording is stable
 
 The `Conformance record` workflow (`.github/workflows/conformance-record.yml`, run by hand and on changes to this directory) installs soajs.controller 4.3.43 from its tag, compares every case with Node.js under the rules above, generates the IP matcher corpus (`internal/middleware/testdata/ipmatch_node.json`) again and requires it unchanged, and uploads a fresh recording of `golden/`.
 
+## Temporary exceptions
+
+Each one is removed with the Node.js release named, and listed in [differences](../../docs/differences.md).
+
+- **Call events' `keyRef`:** Go writes it (the extKey's `ref`); Node.js writes it from its next release. Until then the `call_events` comparison leaves `keyRef` out (`eventsNotInNode` in `conformance_test.go`), and against Go checks it on its own: the fixture's extKeys of tenants `CONF` and `DBTN` have refs, and Go's events must carry those, and no other value.
+
 ## Adding a case
 
 - `target`: `maintenance` for the maintenance port; the gateway port otherwise.

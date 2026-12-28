@@ -60,6 +60,10 @@ Endpoint items (`type: "endpoint"`, `src.provider: "apibuilder"`) are forwarded 
   - a tool call that fails on the network returns Go's error text;
   - an `operationId` that is not a string is not used in the tool name.
 
+## Call events
+
+- **`keyRef`** (temporary): Go writes the extKey's `ref` in call events ([call_events](data-schema/call_events.md)); soajs.controller writes it from its next release, and this line goes then. The conformance harness leaves the field out of the comparison until then ([temporary exceptions](../test/conformance/README.md#temporary-exceptions)).
+
 ## Idempotency and cache
 
 - **Mongo idempotency lock:** taken in one atomic operation, so two requests cannot both lock a key.

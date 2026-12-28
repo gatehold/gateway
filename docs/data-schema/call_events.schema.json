@@ -90,6 +90,10 @@
       "type": "string",
       "minLength": 1
     },
+    "keyRef": {
+      "type": "string",
+      "minLength": 1
+    },
     "user": {
       "type": "object",
       "properties": {

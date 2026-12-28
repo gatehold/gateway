@@ -4,8 +4,11 @@ package types
 // getKeyData): the internal key, its tenant and application, the extKey's restrictions and the
 // key's configuration for the gateway's environment.
 type Key struct {
-	InternalKey string                 `json:"key"`
-	ExtKey      string                 `json:"extKey"`
+	InternalKey string `json:"key"`
+	ExtKey      string `json:"extKey"`
+	// ExtKeyRef is the extKey's ref when the tenant record holds a string there (call events'
+	// keyRef); never the extKey itself.
+	ExtKeyRef   string                 `json:"-"`
 	Tenant      KeyTenant              `json:"tenant"`
 	Application KeyApplication         `json:"application"`
 	Device      map[string]interface{} `json:"device"`

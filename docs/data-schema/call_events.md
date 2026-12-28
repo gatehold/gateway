@@ -18,6 +18,7 @@ The documents carry identity and routing, never request or response bodies, quer
 | `env` | string | yes | The environment code, lowercase. |
 | `tenant` | object | | `{id, code}` of the key's tenant, with `main: {id, code}` for a sub-tenant. |
 | `product`, `package`, `appId` | string | | From the key. |
+| `keyRef` | string | | The `ref` stored next to the extKey the call sent, when the tenant record holds a string there ([tenants](tenants.md)): a stable name for the key that is not the key. Never the extKey itself. |
 | `user` | object | | `{id, username}` of the signed-in user; `agent: true` when the token is restricted (`restrictedTo`). |
 | `service`, `version` | string | | The service and its version. `/soajs/acl`, `/soajs/mcp` and `/soajs/proxy` are the gateway's own service. |
 | `method` | string | yes | The HTTP method. |
