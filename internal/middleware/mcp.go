@@ -445,7 +445,7 @@ func mcpToolsFromAnswer(answer interface{}) ([]interface{}, error) {
 		return nil, nil
 	}
 	if tools, ok := data.m["tools"].([]interface{}); ok {
-		return tools, nil
+		return mcpListed(tools), nil
 	}
 	doc := data.m["swagger"]
 	if text, ok := doc.(string); ok {
@@ -456,9 +456,21 @@ func mcpToolsFromAnswer(answer interface{}) ([]interface{}, error) {
 		doc = parsed
 	}
 	if d := asOmap(doc); d != nil {
-		return fromSwagger(d), nil
+		return mcpListed(fromSwagger(d)), nil
 	}
 	return nil, nil
+}
+
+// mcpListed leaves out the tools with "mcp": false: a route can opt out of the MCP tool list.
+func mcpListed(tools []interface{}) []interface{} {
+	out := make([]interface{}, 0, len(tools))
+	for _, t := range tools {
+		if tool := asOmap(t); tool != nil && tool.m["mcp"] == false {
+			continue
+		}
+		out = append(out, t)
+	}
+	return out
 }
 
 var (
