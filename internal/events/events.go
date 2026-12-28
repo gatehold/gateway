@@ -23,6 +23,7 @@ type Event struct {
 	Product     string    `bson:"product,omitempty" json:"product,omitempty"`
 	Package     string    `bson:"package,omitempty" json:"package,omitempty"`
 	AppID       string    `bson:"appId,omitempty" json:"appId,omitempty"`
+	KeyRef      string    `bson:"keyRef,omitempty" json:"keyRef,omitempty"`
 	User        *User     `bson:"user,omitempty" json:"user,omitempty"`
 	Service     string    `bson:"service,omitempty" json:"service,omitempty"`
 	Version     string    `bson:"version,omitempty" json:"version,omitempty"`

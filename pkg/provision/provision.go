@@ -79,6 +79,7 @@ type tenantDoc struct {
 
 type extKeyDoc struct {
 	ExtKey  string                 `json:"extKey"`
+	Ref     interface{}            `json:"ref"` // any value; only a string is carried on (call events' keyRef)
 	Env     string                 `json:"env"`
 	Device  map[string]interface{} `json:"device"`
 	Geo     map[string]interface{} `json:"geo"`
@@ -232,6 +233,12 @@ func (p *MongoProvision) GetExternalKeyData(extKey string) (*types.Key, error) {
 	return keyData(entry, extKey, now), nil
 }
 
+// refOf is an extKey's ref when it is a string: the tenants schema accepts any value there.
+func refOf(v interface{}) string {
+	s, _ := v.(string)
+	return s
+}
+
 // keyData is what a cached key gives for one of its extKeys: nothing when the extKey is not one of
 // them or has expired (soajs.provision getKeyData). It is a deep copy on every call: a request may
 // change it, the cache never sees it.
@@ -254,6 +261,7 @@ func keyData(entry *keyEntry, extKey string, now int64) *types.Key {
 		return &types.Key{
 			InternalKey: entry.key,
 			ExtKey:      extKey,
+			ExtKeyRef:   refOf(e.Ref),
 			Tenant:      tenant,
 			Application: app,
 			Device:      copyMap(e.Device),
