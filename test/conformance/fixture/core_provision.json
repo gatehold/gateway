@@ -421,7 +421,10 @@
                 "token_endpoint": "https://host.conformance.invalid/token"
               }
             }
-          }
+          },
+          "products": [
+            "CONF"
+          ]
         },
         "events": {
           "enabled": true,
